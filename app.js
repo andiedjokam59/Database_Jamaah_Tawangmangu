@@ -258,6 +258,124 @@ function toggleAuthRegisterView(showReg = null) {
     }
 }
 
+function applyRoleRestrictionsUI() {
+    const badgeKelompok = document.getElementById('badgeKelompokLogin');
+    const teksKelompokAktif = document.getElementById('namaKelompokAktif');
+    const btnUploadJadwal = document.getElementById('btnUploadJadwal');
+    const devLogBtnContainer = document.getElementById('developerLogBtnContainer');
+    const btnSarprasDashboard = document.querySelector("button[onclick=\"showSection('sarpras')\"]");
+    const btnRekapDashboard = document.querySelector("button[onclick=\"showSection('rekap')\"]");
+    const tabRekapSarpras = document.getElementById('tabRekapSarpras');
+
+    if (currentUser.role === 'OPERATOR') {
+        const opDesa = currentUser.desa;
+        const opKelompok = currentUser.kelompok;
+
+        document.body.classList.add('operator-mode');
+
+        if (badgeKelompok && teksKelompokAktif) {
+            teksKelompokAktif.textContent = `${opKelompok} (${opDesa})`;
+            badgeKelompok.classList.remove('hidden');
+        }
+
+        if (btnUploadJadwal) {
+            btnUploadJadwal.classList.add('hidden');
+        }
+
+        if (devLogBtnContainer) {
+            devLogBtnContainer.classList.add('hidden');
+        }
+
+        if (btnSarprasDashboard) {
+			btnSarprasDashboard.classList.remove('hidden', 'col-span-2', 'mx-auto', 'justify-self-center');
+			btnSarprasDashboard.classList.add('opacity-75');
+			btnSarprasDashboard.setAttribute('aria-disabled', 'true');
+			btnSarprasDashboard.title = "Fitur Sarpras dalam pemeliharaan untuk Operator";
+		}
+
+        if (btnRekapDashboard) {
+			btnRekapDashboard.classList.remove('hidden', 'col-span-2', 'mx-auto', 'justify-self-center');
+		}
+
+        if (tabRekapSarpras) {
+            tabRekapSarpras.classList.add('hidden');
+        }
+
+        const pairs = [
+            { desaId: 'desa', kelompokId: 'kelompok' },
+            { desaId: 'searchDesa', kelompokId: 'searchKelompok' },
+            { desaId: 'abs_desa', kelompokId: 'abs_kelompok' },
+            { desaId: 'sarp_desa', kelompokId: 'sarp_kelompok' },
+            { desaId: 'exportDesa', kelompokId: 'exportKelompok' }
+        ];
+
+        pairs.forEach(({ desaId, kelompokId }) => {
+            const dEl = document.getElementById(desaId);
+            const kEl = document.getElementById(kelompokId);
+
+            if (dEl) {
+                dEl.value = opDesa;
+                dEl.disabled = true;
+                dEl.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+            }
+
+            if (kEl) {
+                kEl.innerHTML = `<option value="${opKelompok}">${opKelompok}</option>`;
+                kEl.value = opKelompok;
+                kEl.disabled = true;
+                kEl.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+                kEl.classList.remove('bg-slate-100/50', 'text-slate-400');
+            }
+        });
+
+        const exportScopeEl = document.getElementById('exportScopeMode');
+        if (exportScopeEl) {
+            exportScopeEl.value = 'KELOMPOK';
+            exportScopeEl.disabled = true;
+            exportScopeEl.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+        }
+
+        if (document.getElementById('searchKelompok')) {
+            fetchAutoJamaahList(opDesa, opKelompok);
+        }
+    } else {
+        document.body.classList.remove('operator-mode');
+
+        if (badgeKelompok) {
+            badgeKelompok.classList.add('hidden');
+        }
+
+        if (btnSarprasDashboard) {
+			btnSarprasDashboard.classList.remove('hidden', 'opacity-75', 'col-span-2', 'mx-auto', 'justify-self-center');
+			btnSarprasDashboard.removeAttribute('aria-disabled');
+			btnSarprasDashboard.removeAttribute('title');
+		}
+		if (btnRekapDashboard) {
+			btnRekapDashboard.classList.remove('hidden', 'col-span-2', 'mx-auto', 'justify-self-center');
+		}
+
+        if (tabRekapSarpras) {
+            tabRekapSarpras.classList.remove('hidden');
+        }
+
+        if (currentUser.role === 'DEVELOPER') {
+            if (btnUploadJadwal) {
+                btnUploadJadwal.classList.remove('hidden');
+            }
+            if (devLogBtnContainer) {
+                devLogBtnContainer.classList.remove('hidden');
+            }
+        } else {
+            if (btnUploadJadwal) {
+                btnUploadJadwal.classList.add('hidden');
+            }
+            if (devLogBtnContainer) {
+                devLogBtnContainer.classList.add('hidden');
+            }
+        }
+    }
+}
+
 async function handleAuthSubmit(e) {
     e.preventDefault();
     const inputEl = document.getElementById('appPasswordInput');
@@ -360,6 +478,9 @@ function handleLogout() {
         `<svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>`,
         () => {
             sessionStorage.removeItem('userSession');
+            currentUser = { role: null, desa: null, kelompok: null };
+            globalCache.isLoaded = false;
+            document.body.classList.remove('operator-mode');
             window.location.reload();
         },
         true
@@ -478,66 +599,6 @@ function autoFillSarprasOperator() {
     }
 }
 
-function applyRoleRestrictionsUI() {
-    if (currentUser.role !== 'OPERATOR') return;
-
-    const opDesa = currentUser.desa;
-    const opKelompok = currentUser.kelompok;
-
-    // 1. Tambahkan exportDesa dan exportKelompok ke dalam daftar yang dikunci
-    const pairs = [
-        { desaId: 'desa', kelompokId: 'kelompok' },
-        { desaId: 'searchDesa', kelompokId: 'searchKelompok' },
-        { desaId: 'abs_desa', kelompokId: 'abs_kelompok' },
-        { desaId: 'sarp_desa', kelompokId: 'sarp_kelompok' },
-        { desaId: 'exportDesa', kelompokId: 'exportKelompok' } // <-- Tambahan untuk Ekspor
-    ];
-
-    pairs.forEach(({ desaId, kelompokId }) => {
-        const dEl = document.getElementById(desaId);
-        const kEl = document.getElementById(kelompokId);
-
-        if (dEl && kEl) {
-            dEl.value = opDesa;
-            dEl.disabled = true;
-
-            kEl.innerHTML = `<option value="${opKelompok}">${opKelompok}</option>`;
-            kEl.value = opKelompok;
-            kEl.disabled = true;
-            kEl.classList.remove('bg-slate-100/50', 'text-slate-400');
-        }
-    });
-
-    // 2. Kunci pilihan "Mode Export" agar operator hanya bisa mengekspor Per Kelompok
-    const exportScopeEl = document.getElementById('exportScopeMode');
-    if (exportScopeEl) {
-        exportScopeEl.value = 'KELOMPOK';
-        exportScopeEl.disabled = true;
-    }
-
-    if (document.getElementById('searchKelompok')) {
-        fetchAutoJamaahList(opDesa, opKelompok);
-    }
-
-    const btnSarprasDashboard = document.querySelector("button[onclick=\"showSection('sarpras')\"]");
-    if (btnSarprasDashboard) {
-        btnSarprasDashboard.classList.add('hidden');
-    }
-
-    const btnRekapDashboard = document.querySelector("button[onclick=\"showSection('rekap')\"]");
-    if (btnRekapDashboard) {
-        btnRekapDashboard.style.gridColumn = "1 / -1";
-        btnRekapDashboard.style.justifySelf = "center";
-        btnRekapDashboard.style.width = "100%";
-        btnRekapDashboard.style.maxWidth = "320px";
-    }
-
-    const tabRekapSarpras = document.getElementById('tabRekapSarpras');
-    if (tabRekapSarpras) {
-        tabRekapSarpras.classList.add('hidden');
-    }
-}
-
 function initScrollDetectors() {
     document.querySelectorAll('.table-vertical-scroll').forEach(container => {
         let ticking = false;
@@ -625,8 +686,14 @@ window.addEventListener('popstate', (event) => {
         closeModal('exportJamaahModal', false);
         return;
     }
+	
+	const genMemberModal = document.getElementById('generusMemberModal');
+    if (genMemberModal && !genMemberModal.classList.contains('hidden')) {
+        closeGenerusMemberModal();
+        return;
+    }
 
-    const statusModal = document.getElementById('statusDetailModal');
+	const statusModal = document.getElementById('statusDetailModal');
     if (statusModal && statusModal.classList.contains('active')) {
         closeModal('statusDetailModal', false);
         return;
@@ -1210,9 +1277,7 @@ document.getElementById('formJamaah').addEventListener('submit', async function(
                     if (error) {
                         showCustomModal("Gagal Hapus", error.message, "❌");
                     } else {
-						
-						invalidateAppCache();
-						
+                        invalidateAppCache();
                         globalCache.jamaah = globalCache.jamaah.filter(j => String(j.id) !== String(editId));
                         switchMode('UPDATE', true);
                         if (currentDesa && currentKelompok) fetchAutoJamaahList(currentDesa, currentKelompok);
@@ -1294,10 +1359,14 @@ document.getElementById('formJamaah').addEventListener('submit', async function(
         }
 
         showCustomModal("Sukses", editId ? "Data Berhasil Di-update!" : "Data Berhasil Disimpan!", "🎉", () => {
-            
-			invalidateAppCache();
-			
-			if (currentMode === "UPDATE") {
+            invalidateAppCache();
+
+            if (editId && window.returnToGenerusMemberContext) {
+                reopenGenerusMemberModalAfterSave();
+                return;
+            }
+
+            if (currentMode === "UPDATE") {
                 const currentDesa = document.getElementById('searchDesa').value;
                 const currentKelompok = document.getElementById('searchKelompok').value;
                 switchMode('UPDATE', true);
@@ -1824,32 +1893,45 @@ function switchTabAbsensi(tab) {
     const btnCopy = document.getElementById('btnCopyBelumAbsen');
     const tabInput = document.getElementById('tabInputAbsensi');
     const tabRekap = document.getElementById('tabRekapAbsensi');
+    const formAbsensi = document.getElementById('formAbsensiKegiatan');
+    const printableAbsensi = document.getElementById('printableAbsensi');
 
     if (tab === 'INPUT') {
-        document.getElementById('formAbsensiKegiatan').classList.remove('hidden');
-        document.getElementById('printableAbsensi').classList.add('hidden');
+        if (formAbsensi) formAbsensi.classList.remove('hidden');
+        if (printableAbsensi) printableAbsensi.classList.add('hidden');
 
-        const editIdVal = document.getElementById('edit_absensi_id')?.value;
-        const savedTglVal = document.getElementById('edit_tanggal_kegiatan')?.value;
-        if (window._pendingAlertPrefill && window._pendingAlertPrefill.tanggalIso) {
-            setAbsensiDateDefault(window._pendingAlertPrefill.tanggalIso);
-        } else if (!editIdVal) {
-            setAbsensiDateDefault();
-        } else if (savedTglVal) {
-            setAbsensiDateDefault(savedTglVal);
+        if (window._pendingAlertPrefill) {
+            applyAlertPrefillToForm();
+        } else {
+            const editIdVal = document.getElementById('edit_absensi_id')?.value;
+            const savedTglVal = document.getElementById('edit_tanggal_kegiatan')?.value;
+
+            if (editIdVal && savedTglVal) {
+                setAbsensiDateDefault(savedTglVal);
+            } else if (!editIdVal) {
+                setAbsensiDateDefault();
+            }
         }
 
-        tabInput.className = "py-2 px-3.5 text-xs font-extrabold rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md flex items-center gap-1.5 transition-all duration-300";
-        tabRekap.className = "py-2 px-3.5 text-xs font-extrabold rounded-xl text-fuchsia-900 hover:bg-fuchsia-200/60 flex items-center gap-1.5 transition-all duration-300";
+        if (tabInput) {
+            tabInput.className = "py-2 px-3.5 text-xs font-extrabold rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md flex items-center gap-1.5 transition-all duration-300";
+        }
+        if (tabRekap) {
+            tabRekap.className = "py-2 px-3.5 text-xs font-extrabold rounded-xl text-fuchsia-900 hover:bg-fuchsia-200/60 flex items-center gap-1.5 transition-all duration-300";
+        }
 
         if (btnPrint) btnPrint.classList.add('hidden');
         if (btnCopy) btnCopy.classList.add('hidden');
     } else {
-        document.getElementById('formAbsensiKegiatan').classList.add('hidden');
-        document.getElementById('printableAbsensi').classList.remove('hidden');
+        if (formAbsensi) formAbsensi.classList.add('hidden');
+        if (printableAbsensi) printableAbsensi.classList.remove('hidden');
 
-        tabRekap.className = "py-2 px-3.5 text-xs font-extrabold rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md flex items-center gap-1.5 transition-all duration-300";
-        tabInput.className = "py-2 px-3.5 text-xs font-extrabold rounded-xl text-fuchsia-900 hover:bg-fuchsia-200/60 flex items-center gap-1.5 transition-all duration-300";
+        if (tabRekap) {
+            tabRekap.className = "py-2 px-3.5 text-xs font-extrabold rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md flex items-center gap-1.5 transition-all duration-300";
+        }
+        if (tabInput) {
+            tabInput.className = "py-2 px-3.5 text-xs font-extrabold rounded-xl text-fuchsia-900 hover:bg-fuchsia-200/60 flex items-center gap-1.5 transition-all duration-300";
+        }
 
         if (btnPrint) btnPrint.classList.remove('hidden');
         if (btnCopy && currentUser.role === 'DEVELOPER') btnCopy.classList.remove('hidden');
@@ -1998,11 +2080,22 @@ function parseKategoriGenerus(rawStr) {
 }
 
 function loadRekapStatusKeseluruhan() {
-    const dataJamaah = globalCache.jamaah;
-    const dataGenerus = globalCache.generus;
+    const isOperator = currentUser && currentUser.role === 'OPERATOR';
+    const opDesa = (currentUser?.desa || '').trim().toLowerCase();
+    const opKelompok = (currentUser?.kelompok || '').trim().toLowerCase();
+
+    const matchesOperatorGroup = (item) => {
+        if (!isOperator) return true;
+        const itemDesa = (item.desa || '').trim().toLowerCase();
+        const itemKlp = (item.kelompok || '').trim().toLowerCase();
+        return (!opDesa || itemDesa === opDesa) && itemKlp === opKelompok;
+    };
+
+    const dataJamaah = (globalCache.jamaah || []).filter(matchesOperatorGroup);
+    const dataGenerus = (globalCache.generus || []).filter(matchesOperatorGroup);
 
     let menikah = 0, duda = 0, janda = 0, manula = 0, operator = 0, totalDisabilitas = 0;
-    
+
     window.allOperatorsCache = [];
     window.activeDisabilitasDataset = [];
     window.statusJamaahCache = {
@@ -2015,7 +2108,10 @@ function loadRekapStatusKeseluruhan() {
     dataJamaah.forEach(item => {
         const st = (item.status || "").toLowerCase();
         const itemData = {
+            id: item.id,
             nama: item.nama,
+            status: item.status || '-',
+            jenis_kelamin: item.jenis_kelamin || resolveGenderWithFallback(item) || '-',
             kelompok: item.kelompok || '-',
             desa: item.desa || '-',
             umur: item.umur !== null && item.umur !== undefined && item.umur !== '' ? `${item.umur} thn` : '-'
@@ -2024,13 +2120,14 @@ function loadRekapStatusKeseluruhan() {
         if (item.is_disabilitas) {
             totalDisabilitas++;
             window.activeDisabilitasDataset.push({
+                id: item.id,
                 nama: item.nama,
                 kelompok: item.kelompok || '-',
                 desa: item.desa || '-',
                 umur: itemData.umur,
                 kategoriRaw: item.kategori_disabilitas,
-                kategori: Array.isArray(item.kategori_disabilitas) && item.kategori_disabilitas.length > 0 
-                    ? item.kategori_disabilitas 
+                kategori: Array.isArray(item.kategori_disabilitas) && item.kategori_disabilitas.length > 0
+                    ? item.kategori_disabilitas
                     : (item.kategori_disabilitas ? item.kategori_disabilitas.split(',') : ['Penyandang Disabilitas'])
             });
         }
@@ -2050,6 +2147,7 @@ function loadRekapStatusKeseluruhan() {
         } else if (st === "operator") {
             operator++;
             window.allOperatorsCache.push({
+                id: item.id,
                 nama: item.nama,
                 no_hp: item.no_hp,
                 desa: item.desa,
@@ -2058,7 +2156,7 @@ function loadRekapStatusKeseluruhan() {
         }
     });
 
-    const genCounts = { balita: 0,paud: 0, tk: 0, caberawit: 0, praRemaja: 0, remaja: 0, usiaMandiri: 0 };
+    const genCounts = { balita: 0, paud: 0, tk: 0, caberawit: 0, praRemaja: 0, remaja: 0, usiaMandiri: 0 };
     let totalGenerusMurni = 0;
 
     dataGenerus.forEach(g => {
@@ -2078,13 +2176,14 @@ function loadRekapStatusKeseluruhan() {
             }
 
             window.activeDisabilitasDataset.push({
+                id: g.id,
                 nama: g.nama,
                 kelompok: g.kelompok || '-',
                 desa: g.desa || '-',
                 umur: umurTxt,
                 kategoriRaw: g.kategori_disabilitas,
-                kategori: Array.isArray(g.kategori_disabilitas) && g.kategori_disabilitas.length > 0 
-                    ? g.kategori_disabilitas 
+                kategori: Array.isArray(g.kategori_disabilitas) && g.kategori_disabilitas.length > 0
+                    ? g.kategori_disabilitas
                     : (g.kategori_disabilitas ? g.kategori_disabilitas.split(',') : ['Penyandang Disabilitas'])
             });
         }
@@ -2099,7 +2198,7 @@ function loadRekapStatusKeseluruhan() {
     document.getElementById('stTotalDisabilitas').textContent = `${totalDisabilitas} Orang`;
 
     document.getElementById('genBalita').textContent = genCounts.balita;
-	document.getElementById('genPaud').textContent = genCounts.paud;
+    document.getElementById('genPaud').textContent = genCounts.paud;
     document.getElementById('genTk').textContent = genCounts.tk;
     document.getElementById('genCaberawit').textContent = genCounts.caberawit;
     document.getElementById('genPraRemaja').textContent = genCounts.praRemaja;
@@ -2220,15 +2319,129 @@ function filterDisabilitasDetailList() {
     renderDisabilitasDetailList(filtered);
 }
 
+function buildOperatorSingleGroupPayload(membersList, categoryLabel) {
+    const desa = currentUser?.desa || membersList[0]?.desa || '-';
+    const kelompok = currentUser?.kelompok || membersList[0]?.kelompok || '-';
+
+    let laki = 0;
+    let perempuan = 0;
+
+    const normalizedMembers = (membersList || []).map(item => {
+        const gender = resolveGenderWithFallback(item);
+        if (gender === 'L') laki++;
+        else if (gender === 'P') perempuan++;
+
+        return {
+            ...item,
+            nama: item.nama || '-',
+            status: item.kategori_usia || item.status || categoryLabel,
+            jenis_kelamin: gender || item.jenis_kelamin || '-'
+        };
+    });
+
+    return {
+        desa,
+        kelompok,
+        laki,
+        perempuan,
+        total: normalizedMembers.length,
+        members: normalizedMembers
+    };
+}
+
 function showStatusDetailModal(categoryName) {
+    const groupCategories = ['Menikah', 'Duda', 'Janda', 'Manula'];
+    const isGroupBreakdownCategory = groupCategories.some(
+        cat => cat.toLowerCase() === String(categoryName || '').trim().toLowerCase()
+    );
+
+    const listData = window.statusJamaahCache && window.statusJamaahCache[categoryName]
+        ? window.statusJamaahCache[categoryName]
+        : [];
+
+    if (currentUser && currentUser.role === 'OPERATOR') {
+        window.activeGenerusModalMode = true;
+        window.activeGenerusCategoryKey = categoryName;
+        window.activeGenerusCategoryLabel = categoryName;
+
+        const singleGroup = buildOperatorSingleGroupPayload(listData, categoryName);
+        window.activeStatusDataset = [singleGroup];
+        openGenerusMemberModal(singleGroup);
+        return;
+    }
+
+    if (isGroupBreakdownCategory) {
+        window.activeGenerusModalMode = true;
+        window.activeGenerusCategoryKey = categoryName;
+        window.activeGenerusCategoryLabel = categoryName;
+
+        const titleEl = document.getElementById('statusDetailTitle');
+        const subtitleEl = document.getElementById('statusDetailSubtitle');
+        const searchInput = document.getElementById('statusDetailSearch');
+
+        if (titleEl) titleEl.textContent = `Rincian Kategori: ${categoryName}`;
+        if (subtitleEl) subtitleEl.textContent = `Klik kelompok untuk melihat detail anggota (${categoryName})`;
+        if (searchInput) {
+            searchInput.value = '';
+            searchInput.placeholder = '🔍 Cari nama kelompok atau desa...';
+        }
+
+        const groupMap = new Map();
+
+        listData.forEach(item => {
+            const desa = (item.desa || '-').trim();
+            const kelompok = (item.kelompok || '-').trim();
+            const mapKey = `${desa.toLowerCase()}__${kelompok.toLowerCase()}`;
+
+            if (!groupMap.has(mapKey)) {
+                groupMap.set(mapKey, {
+                    desa: desa || '-',
+                    kelompok: kelompok || '-',
+                    laki: 0,
+                    perempuan: 0,
+                    total: 0,
+                    members: []
+                });
+            }
+
+            const entry = groupMap.get(mapKey);
+            const gender = resolveGenderWithFallback(item);
+
+            if (gender === 'L') {
+                entry.laki++;
+            } else if (gender === 'P') {
+                entry.perempuan++;
+            }
+
+            entry.total++;
+            entry.members.push(item);
+        });
+
+        const groupedArray = Array.from(groupMap.values()).sort((a, b) => {
+            const klpCmp = (a.kelompok || '').localeCompare(b.kelompok || '', 'id');
+            if (klpCmp !== 0) return klpCmp;
+            return (a.desa || '').localeCompare(b.desa || '', 'id');
+        });
+
+        window.activeStatusDataset = groupedArray;
+        renderGenerusGroupDetailList(window.activeStatusDataset);
+        openModal('statusDetailModal');
+        return;
+    }
+
+    window.activeGenerusModalMode = false;
     document.getElementById('statusDetailTitle').textContent = `Rincian Kategori: ${categoryName}`;
-    const listData = window.statusJamaahCache && window.statusJamaahCache[categoryName] ? window.statusJamaahCache[categoryName] : [];
-    
+    const subtitleEl = document.getElementById('statusDetailSubtitle');
+    if (subtitleEl) subtitleEl.textContent = `Daftar jamaah berdasarkan kategori`;
+
     window.activeStatusDataset = [...listData];
     window.activeStatusDataset.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
 
     const searchInput = document.getElementById('statusDetailSearch');
-    if (searchInput) searchInput.value = '';
+    if (searchInput) {
+        searchInput.value = '';
+        searchInput.placeholder = '🔍 Cari nama atau kelompok...';
+    }
 
     renderStatusDetailList(window.activeStatusDataset);
     openModal('statusDetailModal');
@@ -2266,6 +2479,20 @@ function renderStatusDetailList(listData) {
 
 function filterStatusDetailList() {
     const query = (document.getElementById('statusDetailSearch').value || '').toLowerCase().trim();
+
+    if (window.activeGenerusModalMode) {
+        if (!query) {
+            renderGenerusGroupDetailList(window.activeStatusDataset);
+            return;
+        }
+        const filtered = window.activeStatusDataset.filter(item => {
+            return (item.kelompok || '').toLowerCase().includes(query) ||
+                   (item.desa || '').toLowerCase().includes(query);
+        });
+        renderGenerusGroupDetailList(filtered);
+        return;
+    }
+
     if (!query) {
         renderStatusDetailList(window.activeStatusDataset);
         return;
@@ -2274,6 +2501,651 @@ function filterStatusDetailList() {
         return (item.nama || '').toLowerCase().includes(query) || (item.kelompok || '').toLowerCase().includes(query);
     });
     renderStatusDetailList(filtered);
+}
+
+window.activeGenerusModalMode = false;
+window.activeGenerusCategoryKey = '';
+window.activeGenerusCategoryLabel = '';
+window.activeGenerusMembersDataset = [];
+
+function showGenerusDetailModal(categoryKey, categoryLabel) {
+    window.activeGenerusModalMode = true;
+    window.activeGenerusCategoryKey = categoryKey;
+    window.activeGenerusCategoryLabel = categoryLabel;
+
+    const isOperator = currentUser && currentUser.role === 'OPERATOR';
+    const opDesa = (currentUser?.desa || '').trim().toLowerCase();
+    const opKelompok = (currentUser?.kelompok || '').trim().toLowerCase();
+
+    const generusList = (globalCache.generus || []).filter(g => {
+        if (parseKategoriGenerus(g.kategori_usia) !== categoryKey) return false;
+        if (!isOperator) return true;
+        const gDesa = (g.desa || '').trim().toLowerCase();
+        const gKlp = (g.kelompok || '').trim().toLowerCase();
+        return (!opDesa || gDesa === opDesa) && gKlp === opKelompok;
+    });
+
+    if (isOperator) {
+        const singleGroup = buildOperatorSingleGroupPayload(generusList, categoryLabel);
+        window.activeStatusDataset = [singleGroup];
+        openGenerusMemberModal(singleGroup);
+        return;
+    }
+
+    const titleEl = document.getElementById('statusDetailTitle');
+    const subtitleEl = document.getElementById('statusDetailSubtitle');
+    const searchInput = document.getElementById('statusDetailSearch');
+
+    if (titleEl) titleEl.textContent = `Rincian Generus: ${categoryLabel}`;
+    if (subtitleEl) subtitleEl.textContent = `Klik kelompok untuk melihat detail anggota (${categoryLabel})`;
+    if (searchInput) {
+        searchInput.value = '';
+        searchInput.placeholder = '🔍 Cari nama kelompok atau desa...';
+    }
+
+    const groupMap = new Map();
+
+    generusList.forEach(g => {
+        const desa = (g.desa || '-').trim();
+        const kelompok = (g.kelompok || '-').trim();
+        const mapKey = `${desa.toLowerCase()}__${kelompok.toLowerCase()}`;
+
+        if (!groupMap.has(mapKey)) {
+            groupMap.set(mapKey, {
+                desa: desa || '-',
+                kelompok: kelompok || '-',
+                laki: 0,
+                perempuan: 0,
+                total: 0,
+                members: []
+            });
+        }
+
+        const entry = groupMap.get(mapKey);
+        const gender = resolveGenderWithFallback(g);
+
+        if (gender === 'L') {
+            entry.laki++;
+        } else if (gender === 'P') {
+            entry.perempuan++;
+        }
+
+        entry.total++;
+        entry.members.push(g);
+    });
+
+    const groupedArray = Array.from(groupMap.values()).sort((a, b) => {
+        const klpCmp = (a.kelompok || '').localeCompare(b.kelompok || '', 'id');
+        if (klpCmp !== 0) return klpCmp;
+        return (a.desa || '').localeCompare(b.desa || '', 'id');
+    });
+
+    window.activeStatusDataset = groupedArray;
+    renderGenerusGroupDetailList(window.activeStatusDataset);
+    openModal('statusDetailModal');
+}
+
+function parseGenderCode(record) {
+    if (!record || typeof record !== 'object') return '';
+
+    // 1. Cek properti umum terlebih dahulu
+    const candidateKeys = [
+        'jenis_kelamin', 'jenisKelamin', 'jk', 'j_k', 'jkel',
+        'gender', 'sex', 'kelamin', 'l_p', 'lp', 'jeniskelamin'
+    ];
+
+    // 2. Tambahkan otomatis kunci lain pada objek yang namanya mengarah ke jenis kelamin
+    Object.keys(record).forEach((key) => {
+        const lk = key.toLowerCase();
+        if (
+            lk.includes('kelamin') ||
+            lk.includes('gender') ||
+            lk.includes('sex') ||
+            lk === 'jk' ||
+            lk === 'lp' ||
+            lk === 'l_p'
+        ) {
+            if (!candidateKeys.includes(key)) {
+                candidateKeys.push(key);
+            }
+        }
+    });
+
+    for (const key of candidateKeys) {
+        const rawValue = record[key];
+        if (rawValue === undefined || rawValue === null) continue;
+
+        const val = String(rawValue).trim().toUpperCase();
+        if (!val || val === '-' || val === 'NULL' || val === 'UNDEFINED') continue;
+
+        if (
+            val === 'L' ||
+            val === 'LK' ||
+            val === 'M' ||
+            val === '1' ||
+            val.startsWith('LAKI') ||
+            val.startsWith('PRIA') ||
+            val.startsWith('MALE') ||
+            val.startsWith('COWOK') ||
+            val.startsWith('PUTRA') ||
+            val.includes('LAKI-LAKI') ||
+            val.includes('LAKI LAKI')
+        ) {
+            return 'L';
+        }
+
+        if (
+            val === 'P' ||
+            val === 'PR' ||
+            val === 'W' ||
+            val === 'F' ||
+            val === '2' ||
+            val.startsWith('PEREMPUAN') ||
+            val.startsWith('WANITA') ||
+            val.startsWith('FEMALE') ||
+            val.startsWith('CEWEK') ||
+            val.startsWith('PUTRI')
+        ) {
+            return 'P';
+        }
+    }
+
+    return '';
+}
+
+function resolveGenderWithFallback(record) {
+    const direct = parseGenderCode(record);
+    if (direct === 'L' || direct === 'P') return direct;
+
+    // Cari sumber array kandidat di globalCache / window yang mungkin punya kolom jenis kelamin
+    const candidatePools = [];
+    if (typeof globalCache !== 'undefined' && globalCache && typeof globalCache === 'object') {
+        Object.values(globalCache).forEach((val) => {
+            if (Array.isArray(val) && val.length > 0) {
+                candidatePools.push(val);
+            }
+        });
+    }
+
+    const targetNama = String(record?.nama || '').trim().toLowerCase();
+    const targetKelompok = String(record?.kelompok || '').trim().toLowerCase();
+    const targetDesa = String(record?.desa || '').trim().toLowerCase();
+
+    if (!targetNama) return '';
+
+    for (const pool of candidatePools) {
+        const match = pool.find((row) => {
+            if (!row || typeof row !== 'object') return false;
+            const rowNama = String(row.nama || '').trim().toLowerCase();
+            if (rowNama !== targetNama) return false;
+
+            const rowKelompok = String(row.kelompok || '').trim().toLowerCase();
+            const rowDesa = String(row.desa || '').trim().toLowerCase();
+
+            const sameKelompok = !targetKelompok || !rowKelompok || rowKelompok === targetKelompok;
+            const sameDesa = !targetDesa || !rowDesa || rowDesa === targetDesa;
+            return sameKelompok && sameDesa;
+        });
+
+        if (match) {
+            const matchedGender = parseGenderCode(match);
+            if (matchedGender === 'L' || matchedGender === 'P') {
+                return matchedGender;
+            }
+        }
+    }
+
+    return '';
+}
+
+function renderGenerusGroupDetailList(listData) {
+    const listEl = document.getElementById('statusDetailList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    if (!listData || listData.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 font-semibold text-center py-5">Belum ada data generus pada kategori ini.</p>`;
+        return;
+    }
+
+    listData.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = "w-full text-left p-3 bg-white border border-fuchsia-100 hover:border-fuchsia-400 rounded-2xl flex items-center justify-between gap-2.5 animate-fade-in-up hover:shadow-md hover:bg-fuchsia-50/40 transition-all cursor-pointer active:scale-[0.99] group";
+
+        btn.onclick = () => openGenerusMemberModal(item);
+
+        btn.innerHTML = `
+            <div class="min-w-0">
+                <div class="font-extrabold text-xs sm:text-sm text-slate-800 group-hover:text-fuchsia-700 truncate transition-colors">
+                    ${item.kelompok}
+                </div>
+                <div class="text-[11px] font-semibold text-slate-500 mt-0.5 truncate">
+                    Desa: <span class="text-fuchsia-800 font-bold">${item.desa}</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-1 rounded-lg">
+                    L: ${item.laki}
+                </span>
+                <span class="text-[10px] font-extrabold text-pink-700 bg-pink-50 border border-pink-200 px-2 py-1 rounded-lg">
+                    P: ${item.perempuan}
+                </span>
+                <span class="text-[10px] font-black text-fuchsia-800 bg-fuchsia-100 border border-fuchsia-200 px-2 py-1 rounded-lg">
+                    Jml: ${item.total}
+                </span>
+                <span class="text-slate-400 group-hover:text-fuchsia-600 text-xs font-black pl-0.5 transition-colors">›</span>
+            </div>
+        `;
+        listEl.appendChild(btn);
+    });
+}
+
+function openGenerusMemberModal(groupItem) {
+    window.activeGenerusGroupContext = groupItem;
+
+    const titleEl = document.getElementById('generusMemberTitle');
+    const subtitleEl = document.getElementById('generusMemberSubtitle');
+    const summaryEl = document.getElementById('generusMemberSummary');
+    const searchInput = document.getElementById('generusMemberSearch');
+
+    const isOperator = currentUser && currentUser.role === 'OPERATOR';
+    const statusJamaahList = ['Menikah', 'Duda', 'Janda', 'Manula'];
+    const isStatusJamaah = statusJamaahList.some(
+        cat => cat.toLowerCase() === String(window.activeGenerusCategoryLabel || '').trim().toLowerCase()
+    );
+    const satuanLabel = isStatusJamaah ? 'Jamaah' : 'Generus';
+
+    if (titleEl) {
+        titleEl.textContent = `${groupItem.kelompok} (${window.activeGenerusCategoryLabel})`;
+    }
+    if (subtitleEl) {
+        if (isOperator) {
+            subtitleEl.textContent = `Rincian Kelompok ${groupItem.kelompok} • Desa ${groupItem.desa}`;
+        } else {
+            const devHint = isDeveloperModeActive() ? ' • Klik nama untuk edit database' : ' • Klik tutup untuk kembali ke daftar kelompok';
+            subtitleEl.textContent = `Desa ${groupItem.desa}${devHint}`;
+        }
+    }
+    if (summaryEl) {
+        summaryEl.innerHTML = `
+            <span>Total: <strong class="text-fuchsia-700">${groupItem.total} ${satuanLabel}</strong></span>
+            <span>Jumlah L: <strong class="text-blue-700">${groupItem.laki}</strong> • Jumlah P: <strong class="text-pink-700">${groupItem.perempuan}</strong></span>
+        `;
+    }
+    if (searchInput) {
+        searchInput.value = '';
+        searchInput.placeholder = isOperator
+            ? '🔍 Cari nama, status, atau jenis kelamin...'
+            : (isStatusJamaah
+                ? '🔍 Cari nama jamaah atau usia...'
+                : '🔍 Cari nama generus atau usia...');
+    }
+
+    const sortedMembers = [...(groupItem.members || [])].sort((a, b) =>
+        (a.nama || '').localeCompare(b.nama || '', 'id')
+    );
+
+    window.activeGenerusMembersDataset = sortedMembers;
+    renderGenerusMemberList(sortedMembers);
+
+    const genModal = document.getElementById('generusMemberModal');
+    if (genModal) {
+        genModal.classList.remove('hidden');
+        const card = genModal.querySelector('.modal-content-card');
+        requestAnimationFrame(() => {
+            genModal.classList.add('active');
+            if (card) card.classList.add('active');
+        });
+    }
+}
+
+function closeGenerusMemberModal() {
+    const modal = document.getElementById('generusMemberModal');
+    if (!modal) return;
+
+    const card = modal.querySelector('.modal-content-card');
+    modal.classList.remove('active');
+    if (card) {
+        card.classList.remove('active');
+    }
+
+    setTimeout(() => {
+        if (!modal.classList.contains('active')) {
+            modal.classList.add('hidden');
+        }
+    }, 180);
+}
+
+// Tutup hanya modal anggota generus saat area gelap (backdrop) di luar kartu diklik
+document.addEventListener('click', function (e) {
+    const genModal = document.getElementById('generusMemberModal');
+    if (genModal && !genModal.classList.contains('hidden') && e.target === genModal) {
+        e.stopPropagation();
+        closeGenerusMemberModal();
+    }
+}, true);
+
+window.returnToGenerusMemberContext = null;
+
+function isDeveloperModeActive() {
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'DEVELOPER') {
+        return true;
+    }
+
+    if (window.isDeveloperMode === true || window.developerMode === true || window.devMode === true) {
+        return true;
+    }
+
+    const roleVal = String(
+        window.currentUserRole ||
+        window.userRole ||
+        localStorage.getItem('devMode') ||
+        localStorage.getItem('developerMode') ||
+        localStorage.getItem('userRole') ||
+        ''
+    ).trim().toLowerCase();
+
+    return roleVal === 'developer' || roleVal === 'dev' || roleVal === 'true' || roleVal === '1';
+}
+
+function findFullJamaahRecordForEdit(memberRecord, groupContext) {
+    const jamaahPool = (typeof globalCache !== 'undefined' && Array.isArray(globalCache.jamaah))
+        ? globalCache.jamaah
+        : [];
+
+    if (!memberRecord || jamaahPool.length === 0) return null;
+
+    if (memberRecord.id !== undefined && memberRecord.id !== null) {
+        const byId = jamaahPool.find(j => String(j.id) === String(memberRecord.id));
+        if (byId) return byId;
+    }
+
+    const targetNama = String(memberRecord.nama || '').trim().toLowerCase();
+    const targetDesa = String(groupContext?.desa || memberRecord.desa || '').trim().toLowerCase();
+    const targetKelompok = String(groupContext?.kelompok || memberRecord.kelompok || '').trim().toLowerCase();
+
+    return jamaahPool.find(j => {
+        const sameName = String(j.nama || '').trim().toLowerCase() === targetNama;
+        const sameDesa = !targetDesa || targetDesa === '-' || String(j.desa || '').trim().toLowerCase() === targetDesa;
+        const sameKlp = !targetKelompok || targetKelompok === '-' || String(j.kelompok || '').trim().toLowerCase() === targetKelompok;
+        return sameName && sameDesa && sameKlp;
+    }) || null;
+}
+
+function openDatabaseUpdateForMember(memberRecord, groupContext) {
+    if (!isDeveloperModeActive() || !memberRecord) return;
+
+    const fullRecord = findFullJamaahRecordForEdit(memberRecord, groupContext);
+    const targetRecord = fullRecord || memberRecord;
+
+    const resolvedDesa = targetRecord.desa || groupContext?.desa || '';
+    const resolvedKelompok = targetRecord.kelompok || groupContext?.kelompok || '';
+
+    window.returnToGenerusMemberContext = {
+        categoryKey: window.activeGenerusCategoryKey || 'Menikah',
+        categoryLabel: window.activeGenerusCategoryLabel || 'Menikah',
+        desa: resolvedDesa,
+        kelompok: resolvedKelompok
+    };
+
+    const genModal = document.getElementById('generusMemberModal');
+    if (genModal) {
+        genModal.classList.remove('active');
+        genModal.classList.add('hidden');
+        const card = genModal.querySelector('.modal-content-card');
+        if (card) card.classList.remove('active');
+    }
+
+    const statusModal = document.getElementById('statusDetailModal');
+    if (statusModal) {
+        statusModal.classList.remove('active', 'opacity-0');
+        statusModal.classList.add('hidden');
+    }
+
+    showSection('database');
+    switchMode('UPDATE', true);
+
+    if (resolvedDesa) {
+        const searchDesaEl = document.getElementById('searchDesa');
+        const searchKlpEl = document.getElementById('searchKelompok');
+
+        if (searchDesaEl) {
+            searchDesaEl.value = resolvedDesa;
+        }
+
+        if (searchKlpEl) {
+            searchKlpEl.innerHTML = '<option value="">-- Pilih Kelompok --</option>';
+            if (typeof dataWilayah !== 'undefined' && dataWilayah[resolvedDesa]) {
+                dataWilayah[resolvedDesa].forEach(k => searchKlpEl.add(new Option(k, k)));
+            }
+            searchKlpEl.disabled = false;
+            searchKlpEl.classList.remove('bg-slate-100/50', 'text-slate-400');
+            if (resolvedKelompok) {
+                searchKlpEl.value = resolvedKelompok;
+            }
+        }
+
+        if (resolvedKelompok && typeof fetchAutoJamaahList === 'function') {
+            fetchAutoJamaahList(resolvedDesa, resolvedKelompok);
+        }
+    }
+
+    if (typeof selectJamaahToForm === 'function') {
+        selectJamaahToForm(targetRecord);
+    }
+}
+
+function renderGenerusMemberList(members) {
+    const listEl = document.getElementById('generusMemberList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    const isOperator = currentUser && currentUser.role === 'OPERATOR';
+    const statusJamaahList = ['Menikah', 'Duda', 'Janda', 'Manula'];
+    const isStatusJamaah = statusJamaahList.some(
+        cat => cat.toLowerCase() === String(window.activeGenerusCategoryLabel || '').trim().toLowerCase()
+    );
+
+    if (!members || members.length === 0) {
+        const emptyLabel = isStatusJamaah ? 'jamaah' : 'generus';
+        listEl.innerHTML = `<p class="text-xs text-slate-400 font-semibold text-center py-5">Tidak ada nama ${emptyLabel} yang cocok.</p>`;
+        return;
+    }
+
+    const devActive = isDeveloperModeActive();
+
+    members.forEach((m, index) => {
+        const gender = typeof resolveGenderWithFallback === 'function'
+            ? resolveGenderWithFallback(m)
+            : parseGenderCode(m);
+        const isLaki = gender === 'L';
+        const isPerempuan = gender === 'P';
+
+        const jkLabel = isLaki ? 'Laki-laki' : (isPerempuan ? 'Perempuan' : '-');
+        const jkBadgeClass = isLaki
+            ? 'text-blue-700 bg-blue-50 border-blue-200'
+            : (isPerempuan
+                ? 'text-pink-700 bg-pink-50 border-pink-200'
+                : 'text-slate-600 bg-slate-100 border-slate-200');
+
+        let usiaText = '';
+        if (!isOperator) {
+            if (m.usia !== undefined && m.usia !== null && String(m.usia).trim() !== '') {
+                usiaText = `${m.usia} th`;
+            } else if (m.umur !== undefined && m.umur !== null && String(m.umur).trim() !== '') {
+                usiaText = `${m.umur} th`;
+            } else if (m.tanggal_lahir) {
+                const birthDate = new Date(m.tanggal_lahir);
+                if (!isNaN(birthDate.getTime())) {
+                    const today = new Date();
+                    let age = today.getFullYear() - birthDate.getFullYear();
+                    const monthDiff = today.getMonth() - birthDate.getMonth();
+                    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                        age--;
+                    }
+                    if (age >= 0) usiaText = `${age} th`;
+                }
+            }
+        }
+
+        const statusAtauKategori = m.kategori_usia || m.status || window.activeGenerusCategoryLabel;
+        const pendidikanAtauKet = !isOperator ? (m.pendidikan || m.kelas || m.keterangan || '') : '';
+
+        const row = document.createElement(devActive ? 'button' : 'div');
+        if (devActive) {
+            row.type = 'button';
+        }
+
+        row.className = devActive
+            ? "w-full text-left p-3 bg-white border border-fuchsia-200 hover:border-fuchsia-500 hover:bg-fuchsia-50/50 rounded-2xl flex items-center justify-between gap-2.5 shadow-2xs transition-all cursor-pointer active:scale-[0.99] group"
+            : "p-3 bg-white border border-slate-100 rounded-2xl flex items-center justify-between gap-2.5 shadow-2xs";
+
+        if (devActive) {
+            row.onclick = () => {
+                openDatabaseUpdateForMember(m, window.activeGenerusGroupContext);
+            };
+        }
+
+        row.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-fuchsia-100 text-fuchsia-800 text-[11px] font-black flex items-center justify-center shrink-0">
+                    ${index + 1}
+                </span>
+                <div class="min-w-0">
+                    <div class="font-extrabold text-xs sm:text-sm text-slate-800 ${devActive ? 'group-hover:text-fuchsia-700 transition-colors' : ''} truncate">
+                        ${m.nama || '-'}
+                        ${devActive ? '<span class="ml-1.5 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 align-middle">Edit DB</span>' : ''}
+                    </div>
+                    <div class="text-[11px] font-medium text-slate-500 truncate mt-0.5">
+                        Status: <span class="font-bold text-slate-700">${statusAtauKategori}</span>${pendidikanAtauKet ? ` • ${pendidikanAtauKet}` : ''}
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                ${usiaText ? `<span class="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-lg">${usiaText}</span>` : ''}
+                <span class="text-[10px] font-extrabold ${jkBadgeClass} border px-2 py-0.5 rounded-lg">
+                    ${jkLabel}
+                </span>
+            </div>
+        `;
+        listEl.appendChild(row);
+    });
+}
+
+function filterGenerusMemberList() {
+    const query = (document.getElementById('generusMemberSearch').value || '').toLowerCase().trim();
+    if (!query) {
+        renderGenerusMemberList(window.activeGenerusMembersDataset);
+        return;
+    }
+
+    const filtered = window.activeGenerusMembersDataset.filter(m => {
+        const nama = (m.nama || '').toLowerCase();
+        const jk = String(m.jenis_kelamin || m.jk || '').toLowerCase();
+        const ket = String(m.pendidikan || m.kelas || m.keterangan || '').toLowerCase();
+        const usia = String(m.usia || m.umur || '').toLowerCase();
+        return nama.includes(query) || jk.includes(query) || ket.includes(query) || usia.includes(query);
+    });
+
+    renderGenerusMemberList(filtered);
+}
+
+function closeUpdatePanelAndForm() {
+    const editIdInput = document.getElementById('edit_jamaah_id');
+    if (editIdInput) editIdInput.value = '';
+
+    // Kembalikan mode ke INPUT dan reset form agar papan update tertutup/bersih
+    if (typeof switchMode === 'function') {
+        switchMode('INPUT', true);
+    }
+
+    const formEl = document.getElementById('formJamaah');
+    if (formEl) {
+        formEl.reset();
+    }
+
+    // Sembunyikan panel/list hasil pencarian update jika ada
+    const updatePanelIds = [
+        'updateSearchPanel',
+        'updateListContainer',
+        'searchJamaahResults',
+        'editFormContainer',
+        'panelUpdateJamaah'
+    ];
+    updatePanelIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.classList.add('hidden');
+            el.classList.remove('active');
+        }
+    });
+}
+
+function reopenGenerusMemberModalAfterSave() {
+    const ctx = window.returnToGenerusMemberContext;
+    if (!ctx) return;
+
+    window.returnToGenerusMemberContext = null;
+
+    // 1. Tutup & bersihkan papan update terlebih dahulu
+    closeUpdatePanelAndForm();
+
+    // 2. Hitung ulang data rekap dari globalCache terbaru
+    if (typeof loadRekapStatusKeseluruhan === 'function') {
+        loadRekapStatusKeseluruhan();
+    }
+
+    // 3. Buka menu Rekap -> Tab Status Jamaah
+    if (typeof showSection === 'function') {
+        showSection('rekap');
+    }
+    if (typeof switchTabRekap === 'function') {
+        switchTabRekap('STATUS_KESELURUHAN');
+    }
+
+    const statusJamaahList = ['Menikah', 'Duda', 'Janda', 'Manula'];
+    const isStatusJamaah = statusJamaahList.some(
+        cat => cat.toLowerCase() === String(ctx.categoryLabel || '').trim().toLowerCase()
+    );
+
+    // 4. Buka modal pertama terlebih dahulu agar dataset & modal pertama aktif
+    if (isStatusJamaah && typeof showStatusDetailModal === 'function') {
+        showStatusDetailModal(ctx.categoryLabel);
+    } else if (typeof showGenerusDetailModal === 'function') {
+        showGenerusDetailModal(ctx.categoryKey, ctx.categoryLabel);
+    }
+
+    const firstModalId = isStatusJamaah ? 'statusDetailModal' : 'generusDetailModal';
+    const firstModal = document.getElementById(firstModalId);
+    if (firstModal) {
+        firstModal.classList.remove('hidden', 'opacity-0');
+        firstModal.classList.add('active');
+        const firstCard = firstModal.querySelector('.modal-content-card');
+        if (firstCard) firstCard.classList.add('active');
+    }
+
+    // 5. Buka kembali modal kedua di atas modal pertama
+    const matchedGroup = (window.activeStatusDataset || []).find(g => {
+        const d = String(g.desa || '-').trim().toLowerCase();
+        const k = String(g.kelompok || '-').trim().toLowerCase();
+        return d === String(ctx.desa || '-').trim().toLowerCase()
+            && k === String(ctx.kelompok || '-').trim().toLowerCase();
+    });
+
+    if (matchedGroup && typeof openGenerusMemberModal === 'function') {
+        requestAnimationFrame(() => {
+            openGenerusMemberModal(matchedGroup);
+
+            const genModal = document.getElementById('generusMemberModal');
+            if (genModal) {
+                genModal.classList.remove('hidden', 'opacity-0');
+                genModal.classList.add('active');
+                const genCard = genModal.querySelector('.modal-content-card');
+                if (genCard) genCard.classList.add('active');
+            }
+        });
+    }
 }
 
 function showKelompokDetailModal(kelompokNama) {
@@ -2516,14 +3388,16 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
     const memberMap = new Map();
     const dobMap = new Map();
 
-    const filterDesa = targetDesa ? targetDesa.trim().toLowerCase() : null;
-    const filterKlp = targetKelompok ? targetKelompok.trim().toLowerCase() : null;
+    const filterDesa = targetDesa ? String(targetDesa).replace(/\s+/g, ' ').trim().toLowerCase() : null;
+    const filterKlp = targetKelompok ? String(targetKelompok).replace(/\s+/g, ' ').trim().toLowerCase() : null;
+
+    const normalizeText = (val) => String(val || '').replace(/\s+/g, ' ').trim();
 
     const calculateAgeFromDate = (dateString) => {
         if (!dateString) return null;
         const cleanStr = String(dateString).replace(/[^0-9]/g, '');
         if (cleanStr.length !== 8) return null;
-        
+
         let y, m, d;
         if (String(dateString).includes('-') && String(dateString).indexOf('-') === 4) {
             y = parseInt(cleanStr.substring(0, 4), 10);
@@ -2534,7 +3408,7 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
             m = parseInt(cleanStr.substring(2, 4), 10);
             y = parseInt(cleanStr.substring(4, 8), 10);
         }
-        
+
         const birthDate = new Date(y, m - 1, d);
         const today = new Date();
         if (isNaN(birthDate.getTime())) return null;
@@ -2548,9 +3422,9 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
         if (!dateStr) return '';
         const digits = String(dateStr).replace(/[^0-9]/g, '');
         if (digits.length !== 8) return String(dateStr).trim();
-        
+
         if (String(dateStr).includes('-') && String(dateStr).indexOf('-') === 4) {
-            return digits; // YYYYMMDD
+            return digits;
         }
         const d = digits.substring(0, 2);
         const m = digits.substring(2, 4);
@@ -2559,14 +3433,14 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
     };
 
     const isSimilarName = (name1, name2) => {
-        const n1 = name1.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
-        const n2 = name2.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
-        
+        const n1 = normalizeText(name1).toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+        const n2 = normalizeText(name2).toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+
         if (n1 === n2) return true;
-        
+
         const words1 = n1.split(/\s+/);
         const words2 = n2.split(/\s+/);
-        
+
         if (words1.length >= 2 && words2.length >= 2) {
             if (words1[0] === words2[0] && words1[1] === words2[1]) {
                 if (words1[2] && words2[2]) {
@@ -2582,14 +3456,14 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
     };
 
     jamaahList.forEach(j => {
-        if (filterDesa && (j.desa || '').trim().toLowerCase() !== filterDesa) return;
-        if (filterKlp && (j.kelompok || '').trim().toLowerCase() !== filterKlp) return;
+        const cleanName = normalizeText(j.nama);
+        const cleanDesa = normalizeText(j.desa).toLowerCase();
+        const cleanKlp = normalizeText(j.kelompok).toLowerCase();
 
-        const cleanName = (j.nama || '').trim();
-        const cleanDesa = (j.desa || '').trim().toLowerCase();
-        const cleanKlp = (j.kelompok || '').trim().toLowerCase();
+        if (filterDesa && cleanDesa !== filterDesa) return;
+        if (filterKlp && cleanKlp !== filterKlp) return;
+
         const normDob = normalizeDateStr(j.tanggal_lahir || j.tgl_lahir);
-
         const nameKey = `${cleanName.toLowerCase()}__${cleanDesa}__${cleanKlp}`;
         const dobKey = normDob ? `${normDob}__${cleanDesa}__${cleanKlp}` : null;
 
@@ -2600,9 +3474,9 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
 
         const memberObj = {
             id: j.id,
-            nama: j.nama,
-            desa: j.desa,
-            kelompok: j.kelompok,
+            nama: cleanName,
+            desa: normalizeText(j.desa),
+            kelompok: normalizeText(j.kelompok),
             status: j.status || 'Menikah',
             jenis_kelamin: (j.jenis_kelamin || '-').toUpperCase(),
             umur: (calcAge !== null && calcAge !== undefined && calcAge !== '') ? `${calcAge} thn` : '-',
@@ -2619,23 +3493,23 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
     });
 
     generusList.forEach(g => {
-        if (filterDesa && (g.desa || '').trim().toLowerCase() !== filterDesa) return;
-        if (filterKlp && (g.kelompok || '').trim().toLowerCase() !== filterKlp) return;
+        const cleanName = normalizeText(g.nama);
+        const cleanDesa = normalizeText(g.desa).toLowerCase();
+        const cleanKlp = normalizeText(g.kelompok).toLowerCase();
 
-        const cleanName = (g.nama || '').trim();
-        const cleanDesa = (g.desa || '').trim().toLowerCase();
-        const cleanKlp = (g.kelompok || '').trim().toLowerCase();
+        if (filterDesa && cleanDesa !== filterDesa) return;
+        if (filterKlp && cleanKlp !== filterKlp) return;
+
         const normDob = normalizeDateStr(g.tanggal_lahir || g.tgl_lahir);
-
         const dobKey = normDob ? `${normDob}__${cleanDesa}__${cleanKlp}` : null;
 
         if (dobKey && dobMap.has(dobKey)) {
-            return; 
+            return;
         }
 
         let isDuplicateByName = false;
-        for (let [existingKey, existingMember] of memberMap.entries()) {
-            if (existingMember.desa.toLowerCase() === cleanDesa && existingMember.kelompok.toLowerCase() === cleanKlp) {
+        for (let [, existingMember] of memberMap.entries()) {
+            if (normalizeText(existingMember.desa).toLowerCase() === cleanDesa && normalizeText(existingMember.kelompok).toLowerCase() === cleanKlp) {
                 if (isSimilarName(existingMember.nama, cleanName)) {
                     isDuplicateByName = true;
                     break;
@@ -2644,7 +3518,7 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
         }
 
         if (isDuplicateByName) {
-            return; 
+            return;
         }
 
         let rawKat = g.kategori_usia || 'Generus';
@@ -2652,7 +3526,7 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
         let labelKat = rawKat;
 
         if (parsedKey === 'balita') labelKat = 'BALITA';
-		else if (parsedKey === 'paud') labelKat = 'PAUD';
+        else if (parsedKey === 'paud') labelKat = 'PAUD';
         else if (parsedKey === 'tk') labelKat = 'TK';
         else if (parsedKey === 'caberawit') labelKat = 'Caberawit';
         else if (parsedKey === 'praRemaja') labelKat = 'Pra Remaja';
@@ -2667,9 +3541,9 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
         const nameKey = `${cleanName.toLowerCase()}__${cleanDesa}__${cleanKlp}`;
         memberMap.set(nameKey, {
             id: g.id,
-            nama: g.nama,
-            desa: g.desa,
-            kelompok: g.kelompok,
+            nama: cleanName,
+            desa: normalizeText(g.desa),
+            kelompok: normalizeText(g.kelompok),
             status: labelKat,
             jenis_kelamin: (g.jenis_kelamin || g.jk || '-').toUpperCase(),
             umur: (valUmur !== null && valUmur !== undefined && valUmur !== '') ? `${valUmur} thn` : '-',
@@ -3233,321 +4107,6 @@ function loadRekapKelompokLengkap() {
             jmlPengOrg
         }
     };
-}
-
-async function exportTableToExcel(tbodyId, tfootId) {
-    const tbody = document.getElementById(tbodyId);
-    if (!tbody || tbody.rows.length === 0) {
-        showCustomModal("Export Gagal", "Tidak ada data untuk diexport ke Excel.", "⚠️");
-        return;
-    }
-
-    if (currentUser.role === 'DEVELOPER' && window.lastDeveloperRekapExport && typeof ExcelJS !== 'undefined') {
-        showDataLoading("Menyusun file Excel...");
-        try {
-            const exp = window.lastDeveloperRekapExport;
-            const wb = new ExcelJS.Workbook();
-            const ws = wb.addWorksheet("Laporan Penerobosan Umum");
-
-            const thinBorder = {
-                top: { style: 'thin', color: { argb: 'FF000000' } },
-                left: { style: 'thin', color: { argb: 'FF000000' } },
-                bottom: { style: 'thin', color: { argb: 'FF000000' } },
-                right: { style: 'thin', color: { argb: 'FF000000' } }
-            };
-
-            const headerFill = {
-                type: 'pattern',
-                pattern: 'solid',
-                fgColor: { argb: 'FFD9E1F2' }
-            };
-
-            const totalFill = {
-                type: 'pattern',
-                pattern: 'solid',
-                fgColor: { argb: 'FFEDF2FA' }
-            };
-
-            // Judul Utama (Kolom A s.d. AH = 34 kolom)
-            ws.mergeCells('A1:AH1');
-            const cTitle1 = ws.getCell('A1');
-            cTitle1.value = "LAPORAN PENEROBOSAN UMUM";
-            cTitle1.font = { name: 'Calibri', size: 14, bold: true };
-            cTitle1.alignment = { horizontal: 'center', vertical: 'middle' };
-            ws.getRow(1).height = 24;
-
-            ws.mergeCells('A2:AH2');
-            const cTitle2 = ws.getCell('A2');
-            cTitle2.value = "JUMLAH JAMAAH , PERSENAN , KEGIATAN DAN KEPENGURUSAN DESA";
-            cTitle2.font = { name: 'Calibri', size: 11, bold: true };
-            cTitle2.alignment = { horizontal: 'center', vertical: 'middle' };
-            ws.getRow(2).height = 20;
-
-            // Blok Identitas DESA / BULAN / TAHUN & DAERAH
-            ws.getCell('A4').value = "DESA";
-            ws.getCell('A4').font = { bold: true };
-            ws.getCell('C4').value = `:  ${exp.desaLabel}`;
-            ws.getCell('C4').font = { bold: true };
-
-            ws.getCell('T4').value = "BULAN";
-            ws.getCell('T4').font = { bold: true };
-            ws.getCell('V4').value = `:   ${exp.bulanLabel}`;
-            ws.getCell('V4').font = { bold: true };
-
-            ws.getCell('AE4').value = "TAHUN";
-            ws.getCell('AE4').font = { bold: true };
-            ws.getCell('AG4').value = `:  ${exp.tahunLabel}`;
-            ws.getCell('AG4').font = { bold: true };
-
-            ws.getCell('A5').value = "DAERAH";
-            ws.getCell('A5').font = { bold: true };
-            ws.getCell('C5').value = `:  ${exp.daerahLabel}`;
-            ws.getCell('C5').font = { bold: true };
-
-            // Header Tabel Utama (Baris 7, 8, 9)
-            const r7 = ws.getRow(7);
-            const r8 = ws.getRow(8);
-            const r9 = ws.getRow(9);
-            r7.height = 22;
-            r8.height = 20;
-            r9.height = 20;
-
-            ws.mergeCells('A7:A9');
-            ws.getCell('A7').value = "NO";
-
-            ws.mergeCells('B7:B9');
-            ws.getCell('B7').value = "KELOMPOK";
-
-            ws.mergeCells('C7:W7');
-            ws.getCell('C7').value = "JUMLAH JAMAAH";
-
-            ws.mergeCells('X7:Z7');
-            ws.getCell('X7').value = "JANDA";
-
-            ws.mergeCells('AA7:AA9');
-            ws.getCell('AA7').value = "DUDA";
-
-            ws.mergeCells('AB7:AB9');
-            ws.getCell('AB7').value = "MANULA";
-
-            ws.mergeCells('AC7:AC9');
-            ws.getCell('AC7').value = "SUB";
-
-            ws.mergeCells('AD7:AD9');
-            ws.getCell('AD7').value = "KK";
-
-            ws.mergeCells('AE7:AG7');
-            ws.getCell('AE7').value = "JML PENGURUS";
-
-            ws.mergeCells('AH7:AH9');
-            ws.getCell('AH7').value = "PERSENAN";
-
-            const subGroups = [
-                { start: 3, label: "BALITA" },
-                { start: 6, label: "CBR / PAUD - SD" },
-                { start: 9, label: "PRA REMAJA" },
-                { start: 12, label: "REMAJA" },
-                { start: 15, label: "USIA MANDIRI" },
-                { start: 18, label: "DEWASA" },
-                { start: 21, label: "TOTAL JAMAAH" }
-            ];
-
-            subGroups.forEach(sg => {
-                ws.mergeCells(8, sg.start, 8, sg.start + 2);
-                ws.getCell(8, sg.start).value = sg.label;
-                ws.getCell(9, sg.start).value = "L";
-                ws.getCell(9, sg.start + 1).value = "P";
-                ws.getCell(9, sg.start + 2).value = "J";
-            });
-
-            ws.mergeCells('X8:X9');
-            ws.getCell('X8').value = "JML";
-
-            ws.mergeCells('Y8:Z8');
-            ws.getCell('Y8').value = "SIAP DIWAYUH";
-            ws.getCell('Y9').value = "BTN";
-            ws.getCell('Z9').value = "TR-AN";
-
-            ws.mergeCells('AE8:AE9');
-            ws.getCell('AE8').value = "4 S";
-
-            ws.mergeCells('AF8:AF9');
-            ws.getCell('AF8').value = "LAIN";
-
-            ws.mergeCells('AG8:AG9');
-            ws.getCell('AG8').value = "JML";
-
-            [r7, r8, r9].forEach(row => {
-                row.eachCell({ includeEmpty: true }, cell => {
-                    cell.fill = headerFill;
-                    cell.font = { name: 'Calibri', size: 10, bold: true };
-                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-                    cell.border = thinBorder;
-                });
-            });
-            ws.getCell('B7').alignment = { horizontal: 'left', vertical: 'middle' };
-
-            // Isi Baris Data Kelompok
-            let currentRow = 10;
-            exp.rowsData.forEach(r => {
-                const rowVals = [
-                    r.no, r.kelompok,
-                    r.balita.L, r.balita.P, r.jBalita,
-                    r.cbrPaudSd.L, r.cbrPaudSd.P, r.jCbr,
-                    r.praRemaja.L, r.praRemaja.P, r.jPra,
-                    r.remaja.L, r.remaja.P, r.jRem,
-                    r.usiaMandiri.L, r.usiaMandiri.P, r.jUsman,
-                    r.dewasa.L, r.dewasa.P, r.jDewasa,
-                    r.totL, r.totP, r.totJ,
-                    r.jandaJml, r.siapBtn || null, r.siapTran || null,
-                    r.dudaJml, r.manulaJml,
-                    r.sub || null, r.kk,
-                    r.pengurus4S, r.pengurusLain || null, r.pengurusJml,
-                    ""
-                ];
-                const excelRow = ws.getRow(currentRow);
-                excelRow.values = rowVals;
-                excelRow.height = 19;
-
-                excelRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                    cell.border = thinBorder;
-                    cell.font = {
-                        name: 'Calibri',
-                        size: 10,
-                        bold: colNumber === 2 || colNumber === 23 || colNumber === 33
-                    };
-                    if (colNumber === 2) {
-                        cell.alignment = { horizontal: 'left', vertical: 'middle' };
-                    } else if (colNumber === 34) {
-                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
-                    } else {
-                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
-                    }
-                });
-                currentRow++;
-            });
-
-            // Baris JUMLAH
-            const s = exp.sum;
-            const totalRowVals = [
-                "", "JUMLAH",
-                s.balitaL, s.balitaP, s.jBalita,
-                s.cbrL, s.cbrP, s.jCbr,
-                s.praL, s.praP, s.jPra,
-                s.remL, s.remP, s.jRem,
-                s.usmanL, s.usmanP, s.jUsman,
-                s.dewasaL, s.dewasaP, s.jDewasa,
-                s.totL, s.totP, s.totJ,
-                s.jandaJml, s.siapBtn || null, s.siapTran || null,
-                s.dudaJml, s.manulaJml,
-                s.sub, s.kk,
-                s.pengurus4S, s.pengurusLain, s.pengurusJml,
-                ""
-            ];
-            const totalRow = ws.getRow(currentRow);
-            totalRow.values = totalRowVals;
-            totalRow.height = 22;
-            totalRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                cell.fill = totalFill;
-                cell.border = thinBorder;
-                cell.font = { name: 'Calibri', size: 10, bold: true };
-                cell.alignment = { horizontal: colNumber === 2 ? 'left' : 'center', vertical: 'middle' };
-            });
-
-            // Tabel Ringkasan Bawah (Baris +2 dari totalRow)
-            const bTop = currentRow + 2;
-            const bSub = bTop + 1;
-            const bVal = bTop + 2;
-
-            ws.getRow(bTop).height = 20;
-            ws.getRow(bSub).height = 22;
-            ws.getRow(bVal).height = 22;
-
-            // Kolom A..L untuk JUMLAH (12 kolom: A=1 .. L=12)
-            ws.mergeCells(bTop, 1, bTop, 12);
-            ws.getCell(bTop, 1).value = "JUMLAH";
-
-            // Kolom M (13) = MT, Kolom N (14) = MS
-            ws.mergeCells(bTop, 13, bSub, 13);
-            ws.getCell(bTop, 13).value = "MT";
-
-            ws.mergeCells(bTop, 14, bSub, 14);
-            ws.getCell(bTop, 14).value = "MS";
-
-            // Kolom O..T (15..20) = JUMLAH PENGAJIAN / BULAN (6 kolom)
-            ws.mergeCells(bTop, 15, bTop, 20);
-            ws.getCell(bTop, 15).value = "JUMLAH PENGAJIAN / BULAN";
-
-            const bottomHeaders = [
-                "WAKIL DESA", "KELOMPOK", "SUB", "KK", "Masjid",
-                "Jeding L", "Jeding P", "Aula", "Madrasah", "Pondok", "Sekolah", "Jml",
-                "", "",
-                "Desa", "Muda-di", "Ibu-ibu", "Agny'", "Muswrh", "Organisasi"
-            ];
-
-            for (let c = 1; c <= 20; c++) {
-                if (c === 13 || c === 14) continue;
-                ws.getCell(bSub, c).value = bottomHeaders[c - 1];
-            }
-
-            const bs = exp.bottomSummary;
-            const bottomValues = [
-                bs.wakilDesaCount, bs.kelompokCount, s.sub, s.kk, s.masjid,
-                s.jedingL, s.jedingP, s.aula, s.madrasah, s.pondok, s.sekolah,
-                s.masjid + s.aula + s.madrasah + s.pondok + s.sekolah,
-                "", "",
-                bs.jmlPengDesa, bs.jmlPengMuda, bs.jmlPengIbu, bs.jmlPengAgny, bs.jmlPengMuswrh, bs.jmlPengOrg
-            ];
-
-            for (let c = 1; c <= 20; c++) {
-                ws.getCell(bVal, c).value = bottomValues[c - 1];
-            }
-
-            [bTop, bSub].forEach(rIdx => {
-                for (let c = 1; c <= 20; c++) {
-                    const cell = ws.getCell(rIdx, c);
-                    cell.fill = headerFill;
-                    cell.font = { name: 'Calibri', size: 10, bold: true };
-                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-                    cell.border = thinBorder;
-                }
-            });
-
-            for (let c = 1; c <= 20; c++) {
-                const cell = ws.getCell(bVal, c);
-                cell.fill = totalFill;
-                cell.font = { name: 'Calibri', size: 10, bold: true };
-                cell.alignment = { horizontal: 'center', vertical: 'middle' };
-                cell.border = thinBorder;
-            }
-
-            // Atur lebar kolom agar tidak terpotong saat dibuka di Excel
-            const colWidths = [5, 18, 4.5, 4.5, 5, 4.5, 4.5, 5, 4.5, 4.5, 5, 4.5, 4.5, 5, 4.5, 4.5, 5, 4.5, 4.5, 5, 5, 5, 6, 6, 5, 6, 7, 8, 5, 6, 5, 5, 6, 14];
-            colWidths.forEach((w, idx) => {
-                ws.getColumn(idx + 1).width = w;
-            });
-
-            const buffer = await wb.xlsx.writeBuffer();
-            const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = `Laporan_Penerobosan_Umum_${exp.desaLabel.replace(/\s+/g, '_')}_${exp.tahunLabel}.xlsx`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        } catch (err) {
-            showCustomModal("Gagal Export", err.message || "Terjadi kesalahan saat membuat file Excel.", "❌");
-        } finally {
-            hideDataLoading();
-        }
-        return;
-    }
-
-    let table = document.getElementById('tableRekapKelompok');
-    let fileName = `Rekap_Jamaah_Sarpras_${new Date().toISOString().slice(0, 10)}.xlsx`;
-
-    const wb = XLSX.utils.table_to_book(table, { sheet: "Data Jamaah" });
-    XLSX.writeFile(wb, fileName);
 }
 
 function setupYearFilter() {
@@ -4480,69 +5039,136 @@ function interceptSelectTouchEnd(e) {
     }
 }
 
+function resolvePickerTitle(selectEl) {
+    if (!selectEl) return "Pilih Opsi";
+
+    // 1. Pemetaan eksplisit berdasarkan ID select agar selalu akurat di semua menu
+    const explicitTitles = {
+        // Menu Input & Update Jamaah
+        jenis_kelamin: "Jenis Kelamin",
+        tgl_lahir_tgl: "Tanggal Lahir",
+        tgl_lahir_bln: "Bulan Lahir",
+        tgl_lahir_thn: "Tahun Lahir",
+        desa: "Desa",
+        kelompok: "Pilih Kelompok",
+        status: "Status Jamaah / Pengguna",
+        searchDesa: "Desa",
+        searchKelompok: "Pilih Kelompok",
+        exportScopeMode: "Pilihan Mode Export",
+        exportDesa: "Pilih Desa",
+        exportKelompok: "Pilih Kelompok",
+
+        // Menu Absensi
+        abs_nama: "Nama Kegiatan",
+        abs_tgl: "Tanggal",
+        abs_bln: "Bulan",
+        abs_thn: "Tahun",
+        abs_desa: "Desa",
+        abs_kelompok: "Kelompok",
+        filterKegiatanAbsensi: "Nama Kegiatan",
+        filterDesaAbsensi: "Desa",
+        filterTanggalAbsensi: "Tanggal",
+        filterBulanAbsensi: "Bulan",
+        filterTahun: "Tahun",
+
+        // Menu Sarpras & Rekap
+        sarp_desa: "Desa",
+        sarp_kelompok: "Kelompok",
+        sarp_status_tanah: "Status Tanah",
+        filterDesaRekap: "Desa",
+
+        // Registrasi Password
+        regDesa: "Pilih Desa",
+        regKelompok: "Pilih Kelompok"
+    };
+
+    if (selectEl.id && explicitTitles[selectEl.id]) {
+        return explicitTitles[selectEl.id];
+    }
+
+    // 2. Jika select berada di dalam grid 3 kolom (seperti Tanggal Lahir atau Tanggal Kegiatan)
+    const threeColGrid = selectEl.closest('.grid.grid-cols-3');
+    if (threeColGrid && threeColGrid.parentElement) {
+        const parentLabel = threeColGrid.parentElement.querySelector(':scope > div > label, :scope > label');
+        if (parentLabel && parentLabel.textContent.trim()) {
+            const baseTitle = parentLabel.textContent.replace(/[^a-zA-Z0-9\/\s-]/g, '').trim();
+            if (selectEl.id === 'tgl_lahir_tgl' || selectEl.id === 'abs_tgl') return `Tanggal (${baseTitle})`;
+            if (selectEl.id === 'tgl_lahir_bln' || selectEl.id === 'abs_bln') return `Bulan (${baseTitle})`;
+            if (selectEl.id === 'tgl_lahir_thn' || selectEl.id === 'abs_thn') return `Tahun (${baseTitle})`;
+            return baseTitle;
+        }
+    }
+
+    // 3. Cek label langsung di dalam kolom pembungkus select saat ini
+    const directWrapper = selectEl.parentElement;
+    if (directWrapper) {
+        const directLabel = directWrapper.querySelector(':scope > label');
+        if (directLabel && directLabel.textContent.trim()) {
+            return directLabel.textContent.replace(/[^a-zA-Z0-9\/\s-]/g, '').trim();
+        }
+    }
+
+    // 4. Fallback ke aria-label atau opsi default pertama jika bukan placeholder umum
+    const ariaLabel = selectEl.getAttribute('aria-label');
+    if (ariaLabel && ariaLabel.trim()) {
+        return ariaLabel.trim();
+    }
+
+    return "Pilih Opsi";
+}
+
 function openCenterPicker(selectEl) {
     const modal = document.getElementById('centerPickerModal');
     const titleEl = document.getElementById('centerPickerTitle');
     const optionsEl = document.getElementById('centerPickerOptions');
     const theme = getCurrentTheme();
 
-    let titleText = "Pilih Opsi";
-    const labelEl = selectEl.closest('div')?.parentElement?.querySelector('label') || selectEl.closest('div')?.querySelector('label');
-    if (labelEl) {
-        titleText = labelEl.textContent.replace(/[^a-zA-Z0-9\s]/g, '').trim();
-    } else {
-        const labelEl = selectEl.closest('div')?.querySelector('label');
-        if (labelEl) {
-            titleText = labelEl.textContent.replace(/[^a-zA-Z0-9\s]/g, '').trim();
-        }
-    }
+    const titleText = resolvePickerTitle(selectEl);
 
     titleEl.textContent = titleText || "Pilih Opsi";
-    titleEl.className = `text-xs font-extrabold uppercase tracking-widest ${theme.pickerTitleClass} truncate max-w-[70%] block`;
+    titleEl.className = `text-xs font-extrabold uppercase tracking-widest ${theme.pickerTitleClass} truncate max-w-[80%] block`;
 
     optionsEl.className = "overflow-y-auto space-y-2.5 pr-1 flex-1 py-1";
     optionsEl.innerHTML = '';
-    
+
     const options = Array.from(selectEl.options).filter(opt => opt.value !== "");
 
     options.forEach((opt) => {
-		const isSelected = opt.value === selectEl.value;
-		const isMeninggal = opt.value === "Meninggal / Sambung Luar Daerah"; // Cek opsi meninggal
-		const item = document.createElement('div');
-		
-		const baseClass = "picker-option-item p-3.5 sm:p-4 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer flex justify-between items-center transition-all border";
-		
-		// Tentukan warna berdasarkan kondisi (Selected / Meninggal / Normal)
-		let colorStyle = "";
-		if (isSelected) {
-			colorStyle = "bg-gradient-to-r " + theme.btnGradient + " text-white border-transparent shadow-md transform scale-[1.01]";
-		} else if (isMeninggal) {
-			// Style khusus tulisan dan background merah untuk opsi Meninggal / Sambung Luar Daerah
-			colorStyle = "bg-rose-50/90 border-rose-200 text-rose-600 hover:bg-rose-100 hover:border-rose-300 font-extrabold shadow-xs";
-		} else {
-			colorStyle = "bg-white/90 border-slate-200/80 text-slate-700 hover:bg-white hover:border-indigo-200 shadow-xs";
-		}
+        const isSelected = opt.value === selectEl.value;
+        const isMeninggal = opt.value === "Meninggal / Sambung Luar Daerah";
+        const item = document.createElement('div');
 
-		item.className = `${baseClass} ${colorStyle}`;
+        const baseClass = "picker-option-item p-3.5 sm:p-4 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer flex justify-between items-center transition-all border";
 
-		item.innerHTML = `
-			<span class="truncate pr-2">${opt.text}</span>
-			${isSelected ? `
-				<svg class="w-4 h-4 sm:w-5 sm:h-5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-				</svg>
-			` : ''}
-		`;
+        let colorStyle = "";
+        if (isSelected) {
+            colorStyle = "bg-gradient-to-r " + theme.btnGradient + " text-white border-transparent shadow-md transform scale-[1.01]";
+        } else if (isMeninggal) {
+            colorStyle = "bg-rose-50/90 border-rose-200 text-rose-600 hover:bg-rose-100 hover:border-rose-300 font-extrabold shadow-xs";
+        } else {
+            colorStyle = "bg-white/90 border-slate-200/80 text-slate-700 hover:bg-white hover:border-indigo-200 shadow-xs";
+        }
 
-		item.onclick = (e) => {
-			e.stopPropagation();
-			selectEl.value = opt.value;
-			selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-			closeCenterPicker();
-		};
+        item.className = `${baseClass} ${colorStyle}`;
 
-		optionsEl.appendChild(item);
-	});
+        item.innerHTML = `
+            <span class="truncate pr-2">${opt.text}</span>
+            ${isSelected ? `
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                </svg>
+            ` : ''}
+        `;
+
+        item.onclick = (e) => {
+            e.stopPropagation();
+            selectEl.value = opt.value;
+            selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            closeCenterPicker();
+        };
+
+        optionsEl.appendChild(item);
+    });
 
     const modalContent = modal.firstElementChild;
     modalContent.className = `rounded-[2rem] p-5 sm:p-6 max-w-sm w-full transform transition-all duration-300 max-h-[75vh] flex flex-col ${theme.pickerThemeClass}`;
@@ -4917,91 +5543,6 @@ function checkOperatorMonthlyAttendance() {
     }
 }
 
-function applyRoleRestrictionsUI() {
-    const badgeKelompok = document.getElementById('badgeKelompokLogin');
-    const teksKelompokAktif = document.getElementById('namaKelompokAktif');
-    const btnUploadJadwal = document.getElementById('btnUploadJadwal');
-    
-    // Ambil elemen container tombol log operator dengan aman
-    const devLogBtnContainer = document.getElementById('developerLogBtnContainer');
-
-    if (currentUser.role === 'OPERATOR') {
-        const opDesa = currentUser.desa;
-        const opKelompok = currentUser.kelompok;
-
-        if (badgeKelompok && teksKelompokAktif) {
-            teksKelompokAktif.textContent = `${opKelompok} (${opDesa})`;
-            badgeKelompok.classList.remove('hidden');
-        }
-
-        if (btnUploadJadwal) {
-            btnUploadJadwal.classList.add('hidden');
-        }
-
-        // Sembunyikan tombol log operator untuk operator biasa
-        if (devLogBtnContainer) {
-            devLogBtnContainer.classList.add('hidden');
-        }
-
-        // KUNCI KETAT SEMUA PILIHAN DESA DAN KELOMPOK DI SEMUA MENU
-        const pairs = [
-            { desaId: 'desa', kelompokId: 'kelompok' },
-            { desaId: 'searchDesa', kelompokId: 'searchKelompok' },
-            { desaId: 'abs_desa', kelompokId: 'abs_kelompok' },
-            { desaId: 'sarp_desa', kelompokId: 'sarp_kelompok' },
-            { desaId: 'exportDesa', kelompokId: 'exportKelompok' }
-        ];
-
-        pairs.forEach(({ desaId, kelompokId }) => {
-            const dEl = document.getElementById(desaId);
-            const kEl = document.getElementById(kelompokId);
-
-            if (dEl) {
-                dEl.value = opDesa;
-                dEl.disabled = true;
-                dEl.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
-            }
-
-            if (kEl) {
-                kEl.innerHTML = `<option value="${opKelompok}">${opKelompok}</option>`;
-                kEl.value = opKelompok;
-                kEl.disabled = true;
-                kEl.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
-                kEl.classList.remove('bg-slate-100/50', 'text-slate-400');
-            }
-        });
-
-        // Kunci Mode Export khusus untuk operator (hanya bisa kelompok sendiri)
-        const exportScopeEl = document.getElementById('exportScopeMode');
-        if (exportScopeEl) {
-            exportScopeEl.value = 'KELOMPOK';
-            exportScopeEl.disabled = true;
-            exportScopeEl.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
-        }
-
-        // Otomatis muat daftar jamaah kelompok untuk mode update
-        if (document.getElementById('searchKelompok')) {
-            fetchAutoJamaahList(opDesa, opKelompok);
-        }
-        
-    } else if (currentUser.role === 'DEVELOPER') {
-        if (badgeKelompok) {
-            badgeKelompok.classList.add('hidden');
-        }
-
-        if (btnUploadJadwal) {
-            btnUploadJadwal.classList.remove('hidden');
-        }
-
-        // Tampilkan tombol log operator khusus untuk Developer secara aman
-        if (devLogBtnContainer) {
-            devLogBtnContainer.classList.remove('hidden');
-        }
-    }
-
-    checkDeveloperAccess();
-}
-
 function openUploadJadwalModal() {
     // Pastikan hanya Developer yang bisa meng-upload/mengganti jadwal
     if (currentUser.role !== 'DEVELOPER') {
@@ -5011,126 +5552,6 @@ function openUploadJadwalModal() {
     const fileInput = document.getElementById('fileJadwalInput');
     if (fileInput) fileInput.value = '';
     openModal('uploadJadwalModal');
-}
-
-function processUploadAndOverwriteJadwal() {
-    const fileInput = document.getElementById('fileJadwalInput');
-    const file = fileInput.files[0];
-
-    if (!file) {
-        showCustomModal("Peringatan", "Silakan pilih file Excel atau CSV terlebih dahulu!", "⚠️");
-        return;
-    }
-
-    closeModal('uploadJadwalModal');
-    showDataLoading("Membaca file & memperbarui database...");
-
-    const reader = new FileReader();
-    reader.onload = async function(e) {
-        try {
-            const data = new Uint8Array(e.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            
-            // Ambil sheet pertama dari file excel
-            const firstSheetName = workbook.SheetNames[0];
-            const worksheet = workbook.Sheets[firstSheetName];
-            
-            // Konversi isi sheet menjadi format JSON
-            const rawJson = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-            
-            if (rawJson.length < 2) {
-                throw new Error("File Excel kosong atau format baris tidak valid.");
-            }
-
-            // Deteksi baris header (mencari kolom yang sesuai dengan format Anda)
-            let headerRowIndex = 0;
-            for (let i = 0; i < Math.min(5, rawJson.length); i++) {
-                const rowStr = rawJson[i].join(' ').toLowerCase();
-                if (rowStr.includes('acara') || rowStr.includes('kegiatan') || rowStr.includes('tanggal')) {
-                    headerRowIndex = i;
-                    break;
-                }
-            }
-
-            const headers = rawJson[headerRowIndex].map(h => String(h || '').trim().toLowerCase());
-            const rows = rawJson.slice(headerRowIndex + 1);
-
-            // Mapping posisi kolom berdasarkan nama header di file Anda
-            const getColIdx = (keywords) => {
-                return headers.findIndex(h => keywords.some(k => h.includes(k)));
-            };
-
-            const idxHariTgl = getColIdx(['hari', 'tanggal']);
-            const idxAcara = getColIdx(['acara', 'kegiatan']);
-            const idxPukul = getColIdx(['pukul', 'jam']);
-            const idxTempat = getColIdx(['tempat']);
-            const idxPeserta = getColIdx(['peserta']);
-            const idxPenyampai = getColIdx(['penyampai', 'pemateri']);
-            const idxMateri = getColIdx(['materi']);
-
-            const newJadwalRecords = [];
-
-            rows.forEach(r => {
-                // Lewati baris yang kosong melompong
-                if (!r || r.length === 0 || r.every(cell => !cell)) return;
-
-                const hariTgl = idxHariTgl !== -1 ? String(r[idxHariTgl] || '').trim() : '';
-                const namaKeg = idxAcara !== -1 ? String(r[idxAcara] || '').trim() : '';
-                
-                if (!namaKeg && !hariTgl) return; // Lewati baris kosong
-
-                newJadwalRecords.push({
-                    hari_tanggal: hariTgl,
-                    nama_kegiatan: namaKeg,
-                    pukul: idxPukul !== -1 ? String(r[idxPukul] || '').trim() : '-',
-                    tempat: idxTempat !== -1 ? String(r[idxTempat] || '').trim() : '-',
-                    peserta: idxPeserta !== -1 ? String(r[idxPeserta] || '').trim() : '-',
-                    penyampai_materi: idxPenyampai !== -1 ? String(r[idxPenyampai] || '').trim() : '-',
-                    materi: idxMateri !== -1 ? String(r[idxMateri] || '').trim() : '-'
-                });
-            });
-
-            if (newJadwalRecords.length === 0) {
-                throw new Error("Tidak ada data jadwal valid yang ditemukan di dalam file.");
-            }
-
-            // --- PROSES OVERWRITE (TIMPA DATA) DI SUPABASE ---
-            // 1. Hapus semua data jadwal lama di database
-            const { error: deleteErr } = await supabaseUtama
-                .from('jadwal_kegiatan')
-                .delete()
-                .neq('id', 0); // Menghapus seluruh baris
-
-            if (deleteErr) throw deleteErr;
-
-            // 2. Masukkan (Insert) data jadwal baru dari file yang di-upload
-            const { data: insertedData, error: insertErr } = await supabaseUtama
-                .from('jadwal_kegiatan')
-                .insert(newJadwalRecords)
-                .select();
-
-            if (insertErr) throw insertErr;
-
-            // Update cache lokal
-            globalCache.jadwal = insertedData || [];
-
-            hideDataLoading();
-            showCustomModal(
-                "Berhasil Overwrite!", 
-                `Jadwal bulan lalu telah dihapus dan digantikan dengan ${newJadwalRecords.length} agenda kegiatan terbaru dari file Anda.`, 
-                "🎉",
-                () => {
-                    loadJadwalKegiatan(); // Refresh tampilan tabel jadwal
-                }
-            );
-
-        } catch (err) {
-            hideDataLoading();
-            showCustomModal("Gagal Memproses File", err.message || "Terjadi kesalahan saat membaca file.", "❌");
-        }
-    };
-
-    reader.readAsArrayBuffer(file);
 }
 
 function loadJadwalKegiatan() {
@@ -5159,18 +5580,6 @@ function loadJadwalKegiatan() {
         `;
         tbody.appendChild(tr);
     });
-}
-
-function checkDeveloperAccess() {
-    const uploadContainer = document.getElementById('developerUploadContainer');
-    if (!uploadContainer) return;
-
-    // Cek apakah yang login adalah DEVELOPER
-    if (currentUser && currentUser.role === 'DEVELOPER') {
-        uploadContainer.classList.remove('hidden'); // Tampilkan kotak upload
-    } else {
-        uploadContainer.classList.add('hidden'); // Sembunyikan jika bukan developer
-    }
 }
 
 document.getElementById('uploadFileWord')?.addEventListener('change', function(e) {
@@ -5207,66 +5616,6 @@ document.getElementById('uploadFileWord')?.addEventListener('change', function(e
 
     reader.readAsArrayBuffer(file);
 });
-
-function parseWordTableToJadwal(htmlString) {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(htmlString, 'text/html');
-    const table = doc.querySelector('table');
-
-    if (!table) {
-        showCustomModal("Peringatan", "Tidak ditemukan tabel di dalam dokumen Word tersebut. Pastikan data jadwal disusun dalam bentuk tabel.", "⚠️");
-        return;
-    }
-
-    const rows = table.querySelectorAll('tr');
-    const parsedJadwal = [];
-
-    // Mulai dari i = 1 dengan asumsi baris pertama adalah judul kolom (header)
-    for (let i = 1; i < rows.length; i++) {
-        const cols = rows[i].querySelectorAll('td, th');
-        if (cols.length >= 7) {
-            parsedJadwal.push({
-                hari_tanggal: cols[0].textContent.trim(),
-                nama_kegiatan: cols[1].textContent.trim(),
-                pukul: cols[2].textContent.trim(),
-                tempat: cols[3].textContent.trim(),
-                peserta: cols[4].textContent.trim(),
-                penyampai_materi: cols[5].textContent.trim(),
-                materi: cols[6].textContent.trim()
-            });
-        }
-    }
-
-    if (parsedJadwal.length === 0) {
-        showCustomModal("Peringatan", "Format tabel dalam file Word kosong atau tidak sesuai.", "⚠️");
-        return;
-    }
-
-    uploadJadwalToSupabase(parsedJadwal);
-}
-
-async function uploadJadwalToSupabase(dataList) {
-    showDataLoading("Menyimpan jadwal ke database...");
-    try {
-        const { error } = await supabaseUtama.from('jadwal_kegiatan').insert(dataList);
-
-        if (error) throw error;
-
-        showCustomModal("Sukses", "Jadwal kegiatan dari file Word berhasil diunggah!", "✅");
-        
-        // Bersihkan input file dan perbarui data di layar
-        document.getElementById('uploadFileWord').value = '';
-        globalCache.isLoaded = false;
-        await preloadAllApplicationData();
-        loadJadwalKegiatan();
-
-    } catch (err) {
-        console.error("Gagal menyimpan ke Supabase:", err);
-        showCustomModal("Error", "Gagal menyimpan data ke database.", "❌");
-    } finally {
-        hideDataLoading();
-    }
-}
 
 async function processUploadAndOverwriteJadwal() {
     const fileInput = document.getElementById('fileJadwalInput');

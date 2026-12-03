@@ -1120,34 +1120,41 @@
 							<span class="w-2 h-2 rounded-full bg-fuchsia-500 inline-block"></span>
 							Rekapitulasi Data Generus
 						</h4>
-						<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-							<div class="p-2.5 bg-fuchsia-50/50 border border-fuchsia-100 rounded-2xl text-center hover:bg-fuchsia-50 transition-colors">
-								<span class="block text-[10px] font-bold text-fuchsia-800 uppercase tracking-wide">Balita</span>
-								<span id="genBalita" class="text-xl font-black text-fuchsia-600">0</span>
+						<div class="space-y-2.5">
+							<!-- BARIS 1: 4 KOTAK SAMA UKURAN DI LAPTOP (2x2 DI HP) -->
+							<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+								<button type="button" onclick="showGenerusDetailModal('balita', 'Balita')" class="p-2.5 bg-fuchsia-100/75 border border-fuchsia-300/80 hover:border-fuchsia-500 rounded-2xl text-center hover:bg-fuchsia-100 transition-all cursor-pointer group active:scale-95 flex flex-col justify-center items-center shadow-2xs">
+									<span class="block text-[10px] font-extrabold text-fuchsia-950 group-hover:text-fuchsia-700 uppercase tracking-wide">Balita</span>
+									<span id="genBalita" class="text-xl font-black text-fuchsia-700 mt-0.5">0</span>
+								</button>
+								<button type="button" onclick="showGenerusDetailModal('paud', 'PAUD')" class="p-2.5 bg-fuchsia-100/75 border border-fuchsia-300/80 hover:border-fuchsia-500 rounded-2xl text-center hover:bg-fuchsia-100 transition-all cursor-pointer group active:scale-95 flex flex-col justify-center items-center shadow-2xs">
+									<span class="block text-[10px] font-extrabold text-fuchsia-950 group-hover:text-fuchsia-700 uppercase tracking-wide">PAUD</span>
+									<span id="genPaud" class="text-xl font-black text-fuchsia-700 mt-0.5">0</span>
+								</button>
+								<button type="button" onclick="showGenerusDetailModal('tk', 'TK')" class="p-2.5 bg-fuchsia-100/75 border border-fuchsia-300/80 hover:border-fuchsia-500 rounded-2xl text-center hover:bg-fuchsia-100 transition-all cursor-pointer group active:scale-95 flex flex-col justify-center items-center shadow-2xs">
+									<span class="block text-[10px] font-extrabold text-fuchsia-950 group-hover:text-fuchsia-700 uppercase tracking-wide">TK</span>
+									<span id="genTk" class="text-xl font-black text-fuchsia-700 mt-0.5">0</span>
+								</button>
+								<button type="button" onclick="showGenerusDetailModal('caberawit', 'Caberawit')" class="p-2.5 bg-fuchsia-100/75 border border-fuchsia-300/80 hover:border-fuchsia-500 rounded-2xl text-center hover:bg-fuchsia-100 transition-all cursor-pointer group active:scale-95 flex flex-col justify-center items-center shadow-2xs">
+									<span class="block text-[10px] font-extrabold text-fuchsia-950 group-hover:text-fuchsia-700 uppercase tracking-wide">Caberawit</span>
+									<span id="genCaberawit" class="text-xl font-black text-fuchsia-700 mt-0.5">0</span>
+								</button>
 							</div>
-							<div class="p-2.5 bg-fuchsia-50/50 border border-fuchsia-100 rounded-2xl text-center hover:bg-fuchsia-50 transition-colors">
-								<span class="block text-[10px] font-bold text-fuchsia-800 uppercase tracking-wide">PAUD</span>
-								<span id="genPaud" class="text-xl font-black text-fuchsia-600">0</span>
-							</div>
-							<div class="p-2.5 bg-fuchsia-50/50 border border-fuchsia-100 rounded-2xl text-center hover:bg-fuchsia-50 transition-colors">
-								<span class="block text-[10px] font-bold text-fuchsia-800 uppercase tracking-wide">TK</span>
-								<span id="genTk" class="text-xl font-black text-fuchsia-600">0</span>
-							</div>
-							<div class="p-2.5 bg-fuchsia-50/50 border border-fuchsia-100 rounded-2xl text-center hover:bg-fuchsia-50 transition-colors">
-								<span class="block text-[10px] font-bold text-fuchsia-800 uppercase tracking-wide">Caberawit</span>
-								<span id="genCaberawit" class="text-xl font-black text-fuchsia-600">0</span>
-							</div>
-							<div class="p-2.5 bg-fuchsia-50/50 border border-fuchsia-100 rounded-2xl text-center hover:bg-fuchsia-50 transition-colors">
-								<span class="block text-[10px] font-bold text-fuchsia-800 uppercase tracking-wide">Pra Remaja</span>
-								<span id="genPraRemaja" class="text-xl font-black text-fuchsia-600">0</span>
-							</div>
-							<div class="p-2.5 bg-fuchsia-50/50 border border-fuchsia-100 rounded-2xl text-center hover:bg-fuchsia-50 transition-colors">
-								<span class="block text-[10px] font-bold text-fuchsia-800 uppercase tracking-wide">Remaja</span>
-								<span id="genRemaja" class="text-xl font-black text-fuchsia-600">0</span>
-							</div>
-							<div class="p-2.5 bg-fuchsia-50/50 border border-fuchsia-100 rounded-2xl text-center hover:bg-fuchsia-50 transition-colors">
-								<span class="block text-[10px] font-bold text-fuchsia-800 uppercase tracking-wide">Usia Mandiri</span>
-								<span id="genUsiaMandiri" class="text-xl font-black text-fuchsia-600">0</span>
+
+							<!-- BARIS 2: 3 KOTAK SAMA UKURAN DI LAPTOP (SIMETRIS PENUH DI HP) -->
+							<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+								<button type="button" onclick="showGenerusDetailModal('praRemaja', 'Pra Remaja')" class="p-2.5 bg-fuchsia-100/75 border border-fuchsia-300/80 hover:border-fuchsia-500 rounded-2xl text-center hover:bg-fuchsia-100 transition-all cursor-pointer group active:scale-95 flex flex-col justify-center items-center shadow-2xs">
+									<span class="block text-[10px] font-extrabold text-fuchsia-950 group-hover:text-fuchsia-700 uppercase tracking-wide">Pra Remaja</span>
+									<span id="genPraRemaja" class="text-xl font-black text-fuchsia-700 mt-0.5">0</span>
+								</button>
+								<button type="button" onclick="showGenerusDetailModal('remaja', 'Remaja')" class="p-2.5 bg-fuchsia-100/75 border border-fuchsia-300/80 hover:border-fuchsia-500 rounded-2xl text-center hover:bg-fuchsia-100 transition-all cursor-pointer group active:scale-95 flex flex-col justify-center items-center shadow-2xs">
+									<span class="block text-[10px] font-extrabold text-fuchsia-950 group-hover:text-fuchsia-700 uppercase tracking-wide">Remaja</span>
+									<span id="genRemaja" class="text-xl font-black text-fuchsia-700 mt-0.5">0</span>
+								</button>
+								<button type="button" onclick="showGenerusDetailModal('usiaMandiri', 'Usia Mandiri')" class="col-span-2 sm:col-span-1 p-2.5 bg-fuchsia-100/75 border border-fuchsia-300/80 hover:border-fuchsia-500 rounded-2xl text-center hover:bg-fuchsia-100 transition-all cursor-pointer group active:scale-95 flex flex-col justify-center items-center shadow-2xs">
+									<span class="block text-[10px] font-extrabold text-fuchsia-950 group-hover:text-fuchsia-700 uppercase tracking-wide">Usia Mandiri</span>
+									<span id="genUsiaMandiri" class="text-xl font-black text-fuchsia-700 mt-0.5">0</span>
+								</button>
 							</div>
 						</div>
 
@@ -1326,6 +1333,38 @@
             </button>
         </div>
     </div>
+	
+	<!-- MODAL RINCIAN ANGGOTA GENERUS PER KELOMPOK -->
+	<div id="generusMemberModal" class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-md hidden flex items-center justify-center p-4 z-[350]">
+		<div class="modal-content-card glass-card rounded-[2rem] p-5 sm:p-6 max-w-md w-full text-center space-y-3 border border-fuchsia-200 max-h-[85vh] flex flex-col">
+			<!-- Header Modal -->
+			<div class="flex items-start justify-between gap-3 shrink-0 border-b border-slate-200/60 pb-3 text-left">
+				<div class="min-w-0">
+					<h4 id="generusMemberTitle" class="text-base sm:text-lg font-extrabold text-slate-800 tracking-tight truncate">Detail Generus</h4>
+					<p id="generusMemberSubtitle" class="text-[11px] text-slate-500 font-medium mt-0.5 truncate">Daftar anggota generus pada kelompok terpilih</p>
+				</div>
+				<button type="button" onclick="closeGenerusMemberModal()" class="p-1.5 text-slate-400 hover:text-slate-800 bg-slate-100/80 hover:bg-slate-200/80 rounded-full transition-colors shrink-0 cursor-pointer">
+					<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+				</button>
+			</div>
+
+			<!-- Pencarian & Ringkasan L/P -->
+			<div class="space-y-2 shrink-0 text-left">
+				<input type="text" id="generusMemberSearch" oninput="filterGenerusMemberList()" placeholder="🔍 Cari nama generus atau usia..." class="w-full text-xs p-2.5 pl-3.5 rounded-xl border-2 border-fuchsia-200 bg-white text-fuchsia-950 font-bold focus:outline-none focus:border-fuchsia-500 transition-all shadow-inner">
+				<div id="generusMemberSummary" class="flex items-center justify-between text-[11px] font-bold text-slate-600 px-1"></div>
+			</div>
+
+			<!-- Daftar Anggota Generus -->
+			<div id="generusMemberList" class="overflow-y-auto space-y-2 text-left pr-1 scroll-container flex-1 py-1"></div>
+
+			<!-- Footer Modal -->
+			<div class="shrink-0 pt-1">
+				<button type="button" onclick="closeGenerusMemberModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-extrabold transition-all duration-300 border border-slate-200 cursor-pointer">
+					Tutup
+				</button>
+			</div>
+		</div>
+	</div>
 
     <!-- MODAL CUSTOM RINCIAN DISABILITAS -->
 	<div id="disabilitasDetailModal" class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
@@ -1617,19 +1656,6 @@
             </div>
         </div>
     </div>
-
-    <!-- SCRIPT DETEKSI MODE OPERATOR & HIDE PRINT BUTTON -->
-    <script>
-        setInterval(() => {
-            const badgeKelompok = document.getElementById('badgeKelompokLogin');
-            if (badgeKelompok && !badgeKelompok.classList.contains('hidden')) {
-                document.body.classList.add('operator-mode');
-            } else {
-                document.body.classList.remove('operator-mode');
-            }
-        }, 300);
-    </script>
-
     <!-- MENGHUBUNGKAN FILE LOGIKA JAVASCRIPT APP.JS -->
     <script src="app.js"></script>
 </body>
