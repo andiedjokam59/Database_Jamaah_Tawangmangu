@@ -1490,11 +1490,9 @@ function processExportJamaahData(exportType = 'excel') {
     closeModal('exportJamaahModal');
 
     try {
-        // Filter wilayah sesuai opsi yang dipilih
         let targetDesaFilter = mode === "ALL" ? null : selectedDesa;
         let targetKelompokFilter = mode === "KELOMPOK" ? selectedKelompok : null;
 
-        // 1. GUNAKAN DEDUPLIKASI PINTAR (Gabungkan Jamaah + Generus Tanpa Data Dobel/Pengajar)
         let data = getUniqueMembers(
             globalCache.jamaah || [],
             globalCache.generus || [],
@@ -1507,7 +1505,6 @@ function processExportJamaahData(exportType = 'excel') {
             return;
         }
 
-        // Urutkan berdasarkan Desa -> Kelompok -> Nama
         data.sort((a, b) => {
             if ((a.desa || '') !== (b.desa || '')) return (a.desa || '').localeCompare(b.desa || '');
             if ((a.kelompok || '') !== (b.kelompok || '')) return (a.kelompok || '').localeCompare(b.kelompok || '');
@@ -1534,12 +1531,17 @@ function processExportJamaahData(exportType = 'excel') {
                 let val = item[col] ?? '';
 
                 if (col === 'tanggal_lahir' && val) {
-                    const p = val.split('-');
-                    if (p.length === 3) val = `${p[2]}/${p[1]}/${p[0]}`;
+                    const strVal = String(val).trim();
+                    if (strVal.includes('-')) {
+                        const p = strVal.split('-');
+                        if (p.length === 3) val = `${p[2].padStart(2, '0')}/${p[1].padStart(2, '0')}/${p[0]}`;
+                    } else if (strVal.includes('/')) {
+                        val = strVal;
+                    }
                 } else if (col === 'disabilitas') {
                     if (item.is_disabilitas) {
-                        const kats = Array.isArray(item.kategori_disabilitas) && item.kategori_disabilitas.length > 0 
-                            ? item.kategori_disabilitas.join(', ') 
+                        const kats = Array.isArray(item.kategori_disabilitas) && item.kategori_disabilitas.length > 0
+                            ? item.kategori_disabilitas.join(', ')
                             : (typeof item.kategori_disabilitas === 'string' && item.kategori_disabilitas ? item.kategori_disabilitas : 'Penyandang Disabilitas');
                         val = `Penyandang (${kats})`;
                     } else {
@@ -3463,18 +3465,21 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
         if (filterDesa && cleanDesa !== filterDesa) return;
         if (filterKlp && cleanKlp !== filterKlp) return;
 
-        const normDob = normalizeDateStr(j.tanggal_lahir || j.tgl_lahir);
+        const rawDob = j.tanggal_lahir || j.tgl_lahir || '';
+        const normDob = normalizeDateStr(rawDob);
         const nameKey = `${cleanName.toLowerCase()}__${cleanDesa}__${cleanKlp}`;
         const dobKey = normDob ? `${normDob}__${cleanDesa}__${cleanKlp}` : null;
 
         let calcAge = j.umur;
-        if ((calcAge === null || calcAge === undefined || calcAge === '') && (j.tanggal_lahir || j.tgl_lahir)) {
-            calcAge = calculateAgeFromDate(j.tanggal_lahir || j.tgl_lahir);
+        if ((calcAge === null || calcAge === undefined || calcAge === '') && rawDob) {
+            calcAge = calculateAgeFromDate(rawDob);
         }
 
         const memberObj = {
             id: j.id,
             nama: cleanName,
+            tempat_lahir: normalizeText(j.tempat_lahir),
+            tanggal_lahir: rawDob,
             desa: normalizeText(j.desa),
             kelompok: normalizeText(j.kelompok),
             status: j.status || 'Menikah',
@@ -3482,6 +3487,7 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
             umur: (calcAge !== null && calcAge !== undefined && calcAge !== '') ? `${calcAge} thn` : '-',
             is_disabilitas: !!j.is_disabilitas,
             kategori_disabilitas: j.kategori_disabilitas,
+            no_hp: j.no_hp || '',
             tipe: 'DEWASA',
             sumber: 'data_jamaah'
         };
@@ -3500,7 +3506,8 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
         if (filterDesa && cleanDesa !== filterDesa) return;
         if (filterKlp && cleanKlp !== filterKlp) return;
 
-        const normDob = normalizeDateStr(g.tanggal_lahir || g.tgl_lahir);
+        const rawDob = g.tanggal_lahir || g.tgl_lahir || '';
+        const normDob = normalizeDateStr(rawDob);
         const dobKey = normDob ? `${normDob}__${cleanDesa}__${cleanKlp}` : null;
 
         if (dobKey && dobMap.has(dobKey)) {
@@ -3534,14 +3541,16 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
         else if (parsedKey === 'usiaMandiri') labelKat = 'Usia Mandiri';
 
         let valUmur = g.umur ?? g.usia ?? null;
-        if ((valUmur === null || valUmur === undefined || valUmur === '') && (g.tanggal_lahir || g.tgl_lahir)) {
-            valUmur = calculateAgeFromDate(g.tanggal_lahir || g.tgl_lahir);
+        if ((valUmur === null || valUmur === undefined || valUmur === '') && rawDob) {
+            valUmur = calculateAgeFromDate(rawDob);
         }
 
         const nameKey = `${cleanName.toLowerCase()}__${cleanDesa}__${cleanKlp}`;
         memberMap.set(nameKey, {
             id: g.id,
             nama: cleanName,
+            tempat_lahir: normalizeText(g.tempat_lahir),
+            tanggal_lahir: rawDob,
             desa: normalizeText(g.desa),
             kelompok: normalizeText(g.kelompok),
             status: labelKat,
@@ -3549,6 +3558,7 @@ function getUniqueMembers(jamaahList, generusList, targetDesa = null, targetKelo
             umur: (valUmur !== null && valUmur !== undefined && valUmur !== '') ? `${valUmur} thn` : '-',
             is_disabilitas: !!g.is_disabilitas,
             kategori_disabilitas: g.kategori_disabilitas,
+            no_hp: g.no_hp || '',
             tipe: 'GENERUS',
             sumber: 'data_generus'
         });
@@ -5554,14 +5564,17 @@ function openUploadJadwalModal() {
     openModal('uploadJadwalModal');
 }
 
-function loadJadwalKegiatan() {
+window.currentJadwalDataset = [];
+
+function renderJadwalKegiatanList(jadwalList, isFiltered = false) {
     const tbody = document.getElementById('tbodyJadwal');
     if (!tbody) return;
 
-    const jadwalList = globalCache.jadwal || [];
-
-    if (jadwalList.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400 font-medium">Belum ada agenda jadwal kegiatan yang diunggah.</td></tr>';
+    if (!jadwalList || jadwalList.length === 0) {
+        const emptyMsg = isFiltered
+            ? 'Agenda jadwal tidak ditemukan.'
+            : 'Belum ada agenda jadwal kegiatan yang diunggah.';
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400 font-medium">${emptyMsg}</td></tr>`;
         return;
     }
 
@@ -5580,6 +5593,46 @@ function loadJadwalKegiatan() {
         `;
         tbody.appendChild(tr);
     });
+}
+
+function filterJadwalKegiatan() {
+    const query = (document.getElementById('searchJadwalInput')?.value || '').toLowerCase().trim();
+    const dataset = window.currentJadwalDataset || [];
+
+    if (!query) {
+        renderJadwalKegiatanList(dataset, false);
+        return;
+    }
+
+    const filtered = dataset.filter(item =>
+        [
+            item.hari_tanggal,
+            item.nama_kegiatan,
+            item.pukul,
+            item.tempat,
+            item.peserta,
+            item.penyampai_materi,
+            item.materi
+        ].some(val => String(val || '').toLowerCase().includes(query))
+    );
+
+    renderJadwalKegiatanList(filtered, true);
+}
+
+function loadJadwalKegiatan() {
+    const tbody = document.getElementById('tbodyJadwal');
+    if (!tbody) return;
+
+    const jadwalList = globalCache.jadwal || [];
+    window.currentJadwalDataset = jadwalList;
+
+    const searchInput = document.getElementById('searchJadwalInput');
+    if (searchInput && searchInput.value.trim()) {
+        filterJadwalKegiatan();
+        return;
+    }
+
+    renderJadwalKegiatanList(jadwalList, false);
 }
 
 document.getElementById('uploadFileWord')?.addEventListener('change', function(e) {

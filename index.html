@@ -1252,6 +1252,9 @@
 
 				<!-- Kotak Tabel Agenda yang Terpisah Jelas -->
 				<div id="printableJadwal" class="space-y-4">
+					<div class="no-print relative">
+						<input type="text" id="searchJadwalInput" oninput="filterJadwalKegiatan()" placeholder="🔍 Cari hari/tanggal, acara, tempat, peserta, pemateri, atau materi..." class="rounded-box-input w-full p-3 text-xs sm:text-sm font-semibold text-violet-950 border-violet-200 focus:border-violet-500 bg-white/95">
+					</div>
 					<div class="border border-violet-100 rounded-2xl shadow-inner overflow-hidden bg-white">
 						<div class="table-vertical-scroll">
 							<table class="w-full text-[11px] sm:text-xs text-left">
